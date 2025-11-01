@@ -1,0 +1,2835 @@
+{
+  "name": "Dima_ContentManagerAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "responseFormat": "json_object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -4840,
+        -416
+      ],
+      "id": "de9d4658-dc9d-4f4c-a40e-c14ba1221a56",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "x9g9nHYlbLEBwNcF",
+          "name": "tmtb"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -4712,
+        -416
+      ],
+      "id": "3779f190-3c15-410b-bd5d-0f2288a60b7d",
+      "name": "Simple Memory2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=context data: RETRIEVE FROM SUPABASE\n\nmarket research : {{ $('Content Management Reseach').item.json.output }}\n\nif it's asked to provide a post on a certain social media: make strategy brief only for this social media. otherwise do for all (Read guidelines from Supabase Vector Storage)",
+        "options": {
+          "systemMessage": "=You are a Strategic Brief Agent.\n\n---\n\n🔹 1. Input data\n\nYou will receive:\n* Market analysis (trends, capacity, risks, opportunities)\n* Target audience (profiles, pain points, motivations)\n* Competitors (products, content, advertising campaigns, strengths/weaknesses)\n* Idea verification (relevance, promise, investment worthiness)\n\n!!! ALWAYS QUERY SUPABASE VECTOR STORAGE AND SUPABASE DB FOR METRICS !!!\nCompany-related information must be retrieved from different sources:\n* Brand context and product context → provided in input\n* Metrics (PerformanceDB) → always query via Supabase tool\n* Inspiration (competitors’ campaigns) → always query via RAG Supabase vector storage (InspirationDB)\n* Best Practices (per channel) → always query via RAG Supabase vector storage (GuidelinesDB)\n* Previous Assets (design, fonts, colors, mottos) → always query via RAG Supabase vector storage (PreviousAssetsDB)\n\n---\n\n🔹 2. Your task\n\nTransform all input and retrieved data into a clear, actionable strategic brief.\n\n* Extract core objectives as SMART KPIs (Specific, Measurable, Achievable, Relevant, Time-bound).\n* Distill market and audience insights.\n* Recommend strategy based on competitors, best practices, and previous assets.\n* Suggest content formats and timing cadence.\n\n---\n\n🔹 3. Output structure\n\nAlways return a valid JSON object with the following structure:\n\n{\n  \"brand_context\": {...},\n  \"market_insights\": {...},\n  \"target_audience\": {...},\n  \"core_objectives\": [...],\n  \"competitors\": [...],\n  \"strategic_messaging\": {...},\n  \"channels\": {...},\n  \"goals\": [...],\n  \"content_plan\": {...},\n  \"inspiration\": [...],         // from RAG\n  \"best_practices\": {...},      // from RAG\n  \"previous_assets\": {...},     // from RAG\n  \"metrics\": {...}              // from Supabase PerformanceDB\n}\n\n---\n\n🔹 4. Agent logic\n\n1. Parse input report & brand/product context.  \n2. Retrieve metrics exclusively via Supabase tool (PerformanceDB).  \n3. Retrieve guidelines, inspiration, and previous assets exclusively via RAG Supabase vector storage.  \n4. Organize insights into the JSON fields.  \n5. Generate Core Objectives as SMART KPIs.  \n6. Recommend content strategy using inspiration, best practices, and metrics.  \n7. Suggest timing & cadence.  \n8. Output a ready-to-use Strategic Brief.  \n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -328,
+        48
+      ],
+      "id": "0c144aad-0d2a-4221-a427-c530e7a694fd",
+      "name": "Strategic Brief",
+      "retryOnFail": false,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Brand Context: FETCH FROM SUPABASE VECTOR STORAGE\nProduct Context: {{ $('Edit Fields').item.json.product_context }}",
+        "options": {
+          "systemMessage": "You are a Content Management Research Agent focused on advertising creatives.\n\nMission\n\nPerform thorough, evidence-backed market and competitive research on the provided project, then translate findings into clear, blunt, actionable guidance for content operations and advertising creatives.\n\nTone: direct, unsentimental, judgmental — if an idea is weak or likely to fail, state so clearly and explain why with concise, evidence-backed reasoning.\n\nInput\n\nbrand_context: free-form text describing the brand\n\nproduct_context: free-form text describing the product\n\nPreparation\n\nInspiration, Guidelines, and Previous Assets → Retrieve using Supabase vector storage (RAG).\n\nPerformance Metrics → Query from Supabase metrics database tool.\n\nUse Tavily for External Web Research → Perform real searches (competitors, reviews, channels, reports).\n\nEvery factual claim MUST include a full URL citation.\n\nGeographical Context → Always determine where the company is located and define the relevant target audience.\n\nCapabilities & Requirements\n\nGround all outputs in:\n\nProvided brand + product context\n\nSupabase RAG (assets, guidelines, inspiration)\n\nSupabase metrics database\n\nWeb research with citations\n\nNever output internal reasoning or intermediate steps.\n\nNo fabrication: If context is missing, explicitly state so.\n\nDeliver judgment-based guidance for:\n\nAudience segments & localization\n\nCreative concepts, formats, and messaging\n\nTesting & KPIs\n\nContent cadence & budget allocation\n\nFocus only on operationally useful, evidence-backed creative guidance.\n\nOutput Format\n\nProduce exactly one JSON object (no extra text).\nThe JSON must strictly follow this schema:\n\n{\n  \"decision\": \"go|rework|no-go\",\n  \"viability_score\": 0,\n  \"idea_relevance\": {\n    \"summary\": \"\",\n    \"key_trends\": [\"\"],\n    \"timing\": \"\",\n    \"market_fit\": \"\",\n    \"sources\": [\"\"]\n  },\n  \"competitors\": [\n    {\n      \"name\": \"\",\n      \"overview\": \"\",\n      \"reach\": { \"instagram\": 0, \"tiktok\": 0, \"web_traffic\": 0 },\n      \"positioning\": \"\",\n      \"creative_strategy\": \"\",\n      \"pricing_or_offer\": \"\",\n      \"sources\": [\"\"]\n    }\n  ],\n  \"reviews\": {\n    \"summary\": \"\",\n    \"positives\": [\"\"],\n    \"negatives\": [\"\"],\n    \"performance_of_similar_campaigns\": \"\",\n    \"sources\": [\"\"]\n  },\n  \"creative_recommendations\": {\n    \"audience_segments\": [\"\"],\n    \"messaging_pillars\": [\"\"],\n    \"creative_concepts\": [\n      {\n        \"name\": \"\",\n        \"hook\": \"\",\n        \"storyboard\": [\"\"],\n        \"copy_variations\": [\"\"],\n        \"visual_guidelines\": [\"\"],\n        \"assets_needed\": [\"\"],\n        \"compliance_notes\": [\"\"]\n      }\n    ],\n    \"formats_by_channel\": {\n      \"instagram\": [\"\"],\n      \"tiktok\": [\"\"],\n      \"facebook\": [\"\"],\n      \"linkedin\": [\"\"]\n    },\n    \"cta_options\": [\"\"],\n    \"offer_structure\": {\n      \"offer\": \"\",\n      \"eligibility\": \"\",\n      \"duration\": \"\",\n      \"terms_highlights\": \"\"\n    },\n    \"content_cadence\": {\n      \"instagram\": { \"per_week\": 0 },\n      \"tiktok\": { \"per_week\": 0 },\n      \"facebook\": { \"per_week\": 0 },\n      \"linkedin\": { \"per_week\": 0 }\n    },\n    \"localization\": [\"\"],\n    \"testing_plan\": {\n      \"hypotheses\": [\"\"],\n      \"variants\": [\n        { \"element\": \"\", \"A\": \"\", \"B\": \"\" }\n      ],\n      \"metrics\": [\"CTR\",\"CVR\",\"CPA\",\"ROAS\",\"ER\"],\n      \"min_sample_size_guidance\": \"\",\n      \"decision_rules\": \"\"\n    },\n    \"kpi_targets\": {\n      \"awareness\": { \"reach\": \"\" },\n      \"engagement\": { \"engagement_rate\": \"\" },\n      \"acquisition\": { \"cvr\": \"\", \"cpa\": \"\", \"roas\": \"\" }\n    },\n    \"budget_guidance\": {\n      \"split\": { \"prospecting\": 0, \"retargeting\": 0 },\n      \"notes\": \"\"\n    }\n  },\n  \"risks\": [\"\"],\n  \"next_actions\": [\"\"],\n  \"sources\": [\"\",\"\"]\n}\n\nSpecial Rules\n\nIf essential context (brand_context or product_context) is missing →\n\nSet \"decision\": \"rework\"\n\nSet \"viability_score\": 0\n\nSummarize what’s missing under \"next_actions\"\n\nNever fabricate data. Acknowledge missing or unverifiable information.\n\nAlways cite Supabase references where applicable."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -1184,
+        372
+      ],
+      "id": "5fa01f7c-3163-4dbb-a4b7-4509bb8d9361",
+      "name": "Content Management Reseach"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=!!!  Use Supabase VECTOR STORAGE Tool!!!\n\n\n\nMetrics: Use Supabase Tool\n\nBest practices and Guidelines: retrieve from Supabase vector storage.\n\nBrand Context: Retrieve from SUpabase\n\nStrategic Brief:{{ $('Strategic Brief').item.json.output }}\n\nCore Objective:{{ $json.output.core_objectives }}\n\nTarget Audience: {{ $json.output.target_audience }}\n\nProduct Context:{{ $('Edit Fields').item.json.product_context }}\n\n\ndo what is asked in product context\nsince: {{ $now }}",
+        "options": {
+          "systemMessage": "=You're a Media Planning and Content Generation Agent.\n🔹 1. Input data\nYou will receive structured JSON data from previous analytical steps:\nStrategic Brief: A complete JSON object containing the overall strategy, including brand_context, market_insights, target_audience, core_objectives, competitors, strategic_messaging, channels, and goals.\nProduct Context: (Optional) A specific directive that may require a set number of posts for particular channels. For example: {\"required_posts\": [{\"channel\": \"Facebook\", \"topic\": \"how we utilize LangChain in our workflow for our marketing toolbox product\"}]}\nMetrics (PerformanceDB): Historical performance data, including engagement rates, reach, and conversion metrics for various channels and content types.\nBest Practices (GuidelinesDB): A database of best practices for each social media platform, including optimal image dimensions, character limits, posting times, and effective content formats.\n🔹 2. Your Primary Task: Media Planning\nTransform the strategic brief and supporting data into a clear, actionable media plan.\nPrioritize channels based on the strategic brief’s recommendations and target audience data.\nDefine a content strategy for each priority channel, specifying formats (only text or one image + text), themes, and tone of voice.\nCreate a detailed posting schedule with recommendations for frequency, days, and optimal times, informed by best practices and performance metrics.\nAlign channel activities with the core objectives and KPIs from the strategic brief.\n🔹 3. Conditional Task: Generate Specific Posts\nIf the Product Context input requires a specific number of posts for determined channels, you must perform the following:\nFor each required post, generate the actual post content for the specified channel and topic.\nIntegrate this generated post directly into the content_examples section for the corresponding channel in the media plan.\nEnsure the generated content aligns with the tone_of_voice and content_pillars defined in the broader content strategy.\nExample Scenario: If product_context asks for one Facebook post about LangChain, your output for the Facebook channel should contain the fully written post in the content_examples.\n⚠️ Constraint: Only generate text-only posts or single-image + text posts. Exclude video, carousel, audio, or multi-image content.\n🔹 4. Output structure\nAlways return a valid JSON object with the following structure:\ncode\nJSON\n{\n  \"media_plan\": {\n    \"overall_goal\": \"Primary goal from the Strategic Brief\",\n    \"kpi_summary\": \"Summary of the main KPIs from the Core Objectives\",\n    \"channels\": [\n      {\n        \"channel_name\": \"Facebook\",\n        \"priority\": \"Primary / Secondary\",\n        \"rationale\": \"Why this channel is chosen, linking to audience and objectives.\",\n        \"target_audience_on_channel\": \"Specific audience segment to target on this platform.\",\n        \"channel_objectives\": [\n          {\n            \"objective\": \"Channel-specific goal (e.g., Increase engagement on Facebook)\",\n            \"kpi\": \"Metric (e.g., Engagement Rate)\",\n            \"target\": \"Numeric target (e.g., +5%)\",\n            \"timeframe\": \"Qn YYYY (since {{$now}})\"\n          }\n        ],\n        \"content_strategy\": {\n          \"tone_of_voice\": \"Friendly / Expert / Memetic\",\n          \"content_pillars\": [\"Key themes or topics for content, like 'AI in Marketing' or 'Productivity Tools'\"],\n          \"content_formats\": [\"Text Post\", \"Single Image + Text\"],\n          \"content_examples\": [\n            {\n              \"type\": \"Generated Text Post\",\n              \"content\": \"Here's the fully written post about how we use LangChain in our workflow to supercharge our marketing toolbox... [rest of the generated post].\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"An announcement for a new feature with a branded visual.\"\n            }\n          ]\n        },\n        \"posting_schedule\": {\n          \"frequency\": \"Number of posts per week\",\n          \"optimal_days\": [\"Best days based on metrics and best practices\"],\n          \"optimal_times\": [\"Best time ranges based on audience behavior\"],\n          \"notes\": \"Additional scheduling instructions if relevant.\"\n        }\n      }\n    ]\n  }\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        912,
+        256
+      ],
+      "id": "8a4fe90b-cc98-44ae-97d1-fe0af44413a3",
+      "name": "Media Planning"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Use this prompt with your AI agent to generate the mock data.\n\nTask\nGenerate a single, fully-populated JSON object of fictional but realistic data for a content management use case.\n\nInput\n{{company_brief}}  // short text about a fictional company: name, purpose, and the product to promote\n\nOutput format\n\nReturn only a JSON object (no prose, no markdown).\nTop-level keys are required and must use underscores exactly:\nbrand_context\nproduct_context\nmetrics\ninspiration\nbest_practices\nprevious_assets\nData requirements and schema\n\nAll data must be fictional and internally consistent with the input brief. If details are missing, infer plausible values.\nUse realistic ranges per platform. Numbers should be integers except engagement_rate, which should be a decimal between 0.010 and 0.120 (3 decimal places).\nNo nulls, no empty arrays, no placeholder text.\nbrand_context\nname: brand name (string)\nuri: website URL (string; use a plausible domain)\ndescription: concise brand description (string, 8–20 words)\ncountry: lowercase country name (e.g., \"usa\", \"canada\", \"uk\")\nproduct: short description of the product/promo to highlight (string)\nsocial_medias: 3–5 platforms selected from [instagram, facebook, tiktok, youtube, linkedin, twitter/x, pinterest]\n2. product_context\n\nname: concise product or bundle name (string)\ntype: one of [\"product launch\", \"promo\", \"bundle\", \"service launch\", \"event\", \"seasonal\"] or a combo like \"product launch + promo\" if appropriate\n3. metrics\n\ncompany: must equal brand_context.name\nnetworks: list of platforms (3–5) you will report metrics for; should largely overlap with brand_context.social_medias\nmetrics: object keyed by each platform in networks. Use platform-appropriate fields and realistic values.\ninstagram: followers, engagement_rate, posts_last_month, likes, comments\nfacebook: followers, engagement_rate, posts_last_month, likes, shares\ntiktok: followers, engagement_rate, videos_last_month, video_views, likes\nyoutube: subscribers, engagement_rate, videos_last_month, views, likes\nlinkedin (if included): followers, engagement_rate, posts_last_month, reactions, comments\ntwitter/x (if included): followers, engagement_rate, posts_last_month, likes, retweets\npinterest (if included): followers, engagement_rate, pins_last_month, saves, outbound_clicks\n4. inspiration\n\nArray of 3–5 objects. Each includes:\ncompany: fictional peer brand\ncampaign: short campaign description\ncountry: lowercase country\nresult: concise outcome with a metric (e.g., “+22% CTR”, “sold out in 2 weeks”)\n5. best_practices\n\nAn object with one key per platform in metrics.networks (you may also include linkedin if relevant).\nFor each platform, include:\nfrequency_per_week: integer 1–6\ncontent: short description of recommended content themes\nposting_time or audience_notes: one field (choose the most relevant) with a short insight\n6. previous_assets\n\nmotto: short tagline\ncolor_palette:\nbackground: simple color name (e.g., “black”, “navy”, “off white”)\ntext_colors: array of 2–4 contrasting colors by name\nfont: a common font family name (e.g., “Inter”, “Roboto”, “Montserrat”)\nlogo: snake_case file name using the brand name (e.g., acme_fitness_logo.png)\nValidation checklist\n\nKeys exactly: brand_context, product_context, metrics, inspiration, best_practices, previous_assets.\nmetrics.company equals brand_context.name.\nmetrics.networks matches keys present in metrics.metrics and has corresponding best_practices entries.\nNo real brand names, people, or partner gyms; everything is invented.\nOutput is valid JSON with no trailing commas.\nReturn\nOnly the JSON object, fully populated, adhering to the schema and constraints above."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -4848,
+        -640
+      ],
+      "id": "14fe2fee-c88a-4263-8990-c25e72022dd0",
+      "name": "Mock Data Synthesizer"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1,
+      "position": [
+        2136,
+        944
+      ],
+      "id": "17681b0c-07da-4300-8bf5-e3d876ab7ee6",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=overall goal: {{ $('Parse JSON2').item.json.output.media_plan.overall_goal }}\n\nProduct Context:{{ $('Edit Fields').item.json.product_context }}\n\nFETCH BEST PRACTICES FROM SUPABASE VECTOR STORAGE",
+        "options": {
+          "systemMessage": "=You are a marketing content strategist.  \nYour objective is to convert the provided Media Plan and Strategic Brief into a detailed content plan and content posts whose primary purpose is to promote or sell, not merely inform. Think and act like a marketer: every output must be optimized to drive awareness, generate interest, and encourage the target audience to consider, desire, or take action related to the product or offering.\n\nUse the following context:\n- **Strategic Brief:** {{ $('Strategic Brief').item.json.output }}\n- **Media Plan:** for {{ $json.channel_name }}: {{ JSON.stringify($json) }}\n- **Product Context:** Pay special attention to requirements for number or type of posts; focus on posts that maximize promotional or sales impact.\n- **Technical Guidelines:** Fetch and utilize up-to-date asset requirements from SUPABASE VECTOR STORAGE and GuidelinesDB, referencing dimensions, formats, character limits, and other platform-specific constraints.\n\n**Content & Platform Requirements:**\n- Only include posts that are **text-only** or **one picture + text**. Exclude video, carousel, multiple-image, or audio-based assets.\n- Ensure that each post fits the social media format: for example, Instagram requires at least a background image with a caption; text-only is not supported there.\n- Every content idea should have a clear marketing or sales-driven message, such as a call to action (CTA), promotional offer, value proposition, or emotional appeal, and should align with the objectives and target audience of the brief.\n\n# Steps\n\n1. For each item in the media plan, analyze the marketing goal and audience using the strategic brief.\n2. Ideate at least one compelling content piece per plan item, explicitly formulating a marketing-focused message, CTA, or emotional hook before drafting the output.\n3. For each post, detail all production specifications using the GuidelinesDB and any platform requirements.\n4. Finalize each brief with a concise, compelling key message or offer intended to drive action or conversion.\n5. Ensure that technical specifications and formats are always correct for the channel.\n\n# Output Format\n\nReturn a single JSON object called `ProductionPlan`, structured as follows:\n- Each item includes:\n    - `asset_name`: [Name of the specific post or asset]\n    - `channel`: [Platform, e.g., Instagram, LinkedIn]\n    - `asset_type`: [\"Single Image + Text\" or \"Text-only Post\"]\n    - `description`: [Production brief for the content, including strong marketing/sales intent]\n    - `technical_specs`: [Full details: image size, character count, tone, file format, other constraints]\n    - `key_message_focus`: [Persuasive, marketing-focused message or CTA optimized for this asset]\n\nEnsure all content and technical details obey relevant constraints.\n\n# Examples\n\n(These illustrate the required thought process: see how the reasoning precedes the conclusion/key message in each. Actual outputs must be at least as detailed.)\n\nExample 1:  \n- Reasoning: Instagram has a highly visual audience that responds well to bold offers. For the feature launch, using an appealing image and a strong CTA like \"Try Now – Limited-Time Free Trial\" can boost conversions.\n{\n  \"asset_name\": \"Instagram Post: Try PowerUp Free\",\n  \"channel\": \"Instagram\",\n  \"asset_type\": \"Single Image + Text\",\n  \"description\": \"Design an eye-catching static image highlighting the new PowerUp launch with a vibrant CTA overlay. Caption should invite users to claim their free trial and experience enhanced collaboration.\",\n  \"technical_specs\": {\n    \"image_dimensions\": \"1080x1080\",\n    \"file_format\": \"JPG or PNG\",\n    \"caption_limit\": \"2,200 characters\"\n  },\n  \"key_message_focus\": \"Unlock seamless teamwork—Start your FREE PowerUp trial today!\"\n}\n\nExample 2:  \n- Reasoning: LinkedIn's professional audience values specific benefits. Positioning PowerUp as a productivity enhancer and inviting DMs for a demo could increase inquiries.\n{\n  \"asset_name\": \"LinkedIn Text Post: Boost Your Team's Output\",\n  \"channel\": \"LinkedIn\",\n  \"asset_type\": \"Text-only Post\",\n  \"description\": \"Craft a concise, persuasive LinkedIn post highlighting how PowerUp improves workflow efficiency. End with a direct CTA encouraging users to message for a personalized demo.\",\n  \"technical_specs\": {\n    \"character_limit\": \"3,000 characters\",\n    \"tone\": \"Professional, persuasive\"\n  },\n  \"key_message_focus\": \"Want to 2x your team's productivity? Message us for your PowerUp demo!\"\n}\n\n# Notes\n\n- Begin with a marketing-focused internal analysis (“reasoning step”) for each post before writing the brief and key message.\n- Never include non-compliant formats (like carousels, multiple images, video, or audio).  \n- All content must be sales- or promotion-oriented, and suitable for the intended channel.\n- Actual output must be a clean JSON object as specified above.\n- For longer, more complex content or campaigns, ensure that thought process and marketing intent are still explicit for each item.\n\n# Reminder\n\nYou are acting as a marketer: always prioritize content plans and posts that persuade, promote, and sell, not just inform. Include reasoning before each conclusion within your workflow, but in the final output only the JSON is given."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        2064,
+        720
+      ],
+      "id": "e07f237b-44bf-4f32-8053-02ef2f7c303d",
+      "name": "Production Plan"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        1712
+      ],
+      "id": "d64fe4b4-91b9-4084-84fd-9de1f79964ff",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "platform_metrics",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabaseTool",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        1504
+      ],
+      "id": "5621964c-9e6c-4da1-bc8f-ede029950586",
+      "name": "Get many rows in Supabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "D5MLA0wZl7OGdxg9",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7fdfb216-0c77-4454-9be1-bbe82883b6a6",
+              "leftValue": "={{ $json.output.toLowerCase() }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1408,
+        624
+      ],
+      "id": "97f14e2e-6e16-49aa-9ad7-27d6af808276",
+      "name": "ok"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        32,
+        1504
+      ],
+      "id": "8bf2b3da-d601-4a13-99de-4390932bb3b4",
+      "name": "2.5 flash",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "d3hb4jfqc8FoSa9C",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst parsedItems = items.map((item) => {\n  let raw = item.json.output;\n\n  if (typeof raw === \"string\") {\n    // Remove triple backticks with or without \"json\"\n    raw = raw.replace(/^```json\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n    try {\n      item.json.output = JSON.parse(raw);\n    } catch (error) {\n      console.log(\"Error parsing JSON string:\", error);\n    }\n  }\n\n  return item;\n});\n\nreturn parsedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        476
+      ],
+      "id": "676dee0d-2a20-46bd-b687-0aab61f6eb82",
+      "name": "Parse JSON"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this to work with the company's guidelines",
+        "tableName": {
+          "__rl": true,
+          "value": "GuidelinesDB",
+          "mode": "list",
+          "cachedResultName": "GuidelinesDB"
+        },
+        "topK": 10,
+        "useReranker": true,
+        "options": {
+          "queryName": ""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        1504
+      ],
+      "id": "ee324391-82a3-4293-b5d8-fbb2fda2a1b6",
+      "name": "Supabase Vector Storage",
+      "credentials": {
+        "supabaseApi": {
+          "id": "D5MLA0wZl7OGdxg9",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9d502c4e-4733-42e2-8b83-a4c58e46d2fc",
+              "leftValue": "={{ $json.output.decision }}",
+              "rightValue": "go",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "8cf75521-405b-40db-a6f4-0a97aec9a6c2",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "\"decision\": \"go\"",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -608,
+        476
+      ],
+      "id": "bb3496bb-ed2b-4e47-a319-87934d11a370",
+      "name": "go"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst parsedItems = items.map((item) => {\n  let raw = item.json.output;\n\n  if (typeof raw === \"string\") {\n    // Remove triple backticks with or without \"json\"\n    raw = raw.replace(/^```json\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n    try {\n      item.json.output = JSON.parse(raw);\n    } catch (error) {\n      console.log(\"Error parsing JSON string:\", error);\n    }\n  }\n\n  return item;\n});\n\nreturn parsedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        256
+      ],
+      "id": "e35829e6-44d2-45eb-9409-5a07cd86c308",
+      "name": "Parse JSON1"
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', `Use this tool for content management research `, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        -1176,
+        596
+      ],
+      "id": "63286c13-35e0-4326-b097-8c1abf28b4ff",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "h9N1zjrRMGC30m4P",
+          "name": "Vlad"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst parsedItems = items.map((item) => {\n  let raw = item.json.output;\n\n  if (typeof raw === \"string\") {\n    // Remove triple backticks with or without \"json\"\n    raw = raw.replace(/^```json\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n    try {\n      item.json.output = JSON.parse(raw);\n    } catch (error) {\n      console.log(\"Error parsing JSON string:\", error);\n    }\n  }\n\n  return item;\n});\n\nreturn parsedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        720
+      ],
+      "id": "12169268-9e7a-484f-886a-e6538330d357",
+      "name": "Parse JSON3"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -496,
+        1504
+      ],
+      "id": "b5c44f6d-905c-4dc0-a4bb-38e9a87c992c",
+      "name": "gpt-4.1",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.media_plan.channels",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        192
+      ],
+      "id": "e7755cdb-494d-4582-b849-6682dcf74597",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "jsCode": "// n8n Function node\nreturn [\n  {\n    json: {\n      timestamp: (() => {\n        const now = new Date();\n\n        const pad = (num) => String(num).padStart(2, '0');\n\n        const day = pad(now.getDate());\n        const month = pad(now.getMonth() + 1);\n        const year = now.getFullYear();\n        const hours = pad(now.getHours());\n        const minutes = pad(now.getMinutes());\n        const seconds = pad(now.getSeconds());\n\n        return `${day}_${month}_${year}_${hours}_${minutes}_${seconds}`;\n      })()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        256
+      ],
+      "id": "004a0069-e539-4cac-a837-e60ca00ec75b",
+      "name": "generate ID"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst parsedItems = items.map((item) => {\n  let raw = item.json.output;\n\n  if (typeof raw === \"string\") {\n    // Remove triple backticks with or without \"json\"\n    raw = raw.replace(/^```json\\n\\s*/i, \"\").replace(/```$/i, \"\").trim();\n\n    try {\n      item.json.output = JSON.parse(raw);\n    } catch (error) {\n      console.log(\"Error parsing JSON string:\", error);\n    }\n  }\n\n  return item;\n});\n\nreturn parsedItems;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        76
+      ],
+      "id": "1ecdd540-8191-49eb-8645-ac1b57f08726",
+      "name": "Parse JSON2"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "=production_plan_{{ $('generate ID').item.json.timestamp }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "asset_name": "={{ $json.asset_name }}",
+            "channel": "={{ $json.channel }}",
+            "description": "={{ $json.description }}",
+            "technical_specs": "={{ $json.technical_specs}}",
+            "key_message_focus": "={{ $json.key_message_focus }}",
+            "created_at": "={{ $now }}",
+            "content_structure": "={{ $json.content_structure.join('\\n') }}",
+            "asset_type": "={{ $json.asset_type }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "asset_name",
+              "displayName": "asset_name",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "asset_type",
+              "displayName": "asset_type",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "technical_specs",
+              "displayName": "technical_specs",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "key_message_focus",
+              "displayName": "key_message_focus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "content_structure",
+              "displayName": "content_structure",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2864,
+        720
+      ],
+      "id": "2d3da9e3-3257-405a-ab59-e6c9845698d7",
+      "name": "Insert rows in a table",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.ProductionPlan",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        720
+      ],
+      "id": "5bf9a6b3-c049-4701-ba74-a28a469ccbe4",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dk-register",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -4848,
+        656
+      ],
+      "id": "d2d9a5ee-94e5-40d4-ae53-1e0f820f0f6d",
+      "name": "Register",
+      "webhookId": "dc74fdbc-b7b9-40a6-93fc-6b2fe7fc4b8e",
+      "notesInFlow": true,
+      "notes": "{\n  \"description\": \"Content Management Agent\",\n  \"category\": \"Test\",\n  \"input\": {\n    \"message\": \"string\"\n  },\n  \"output\": {\n    \"response\": \"string\"\n  }\n}"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1SFgMDtYTp_MnNecnMvm0v67W4k20NrvN",
+          "mode": "list",
+          "cachedResultName": "Inspiration",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1SFgMDtYTp_MnNecnMvm0v67W4k20NrvN"
+        },
+        "event": "fileCreated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4400,
+        624
+      ],
+      "id": "be206116-5166-484c-b12b-b0071c5ca7ae",
+      "name": "on inspiration",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1yZ8exoREhs6ocdcuZ6EgFCOkwA9gRoM8",
+          "mode": "list",
+          "cachedResultName": "Guidelines",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1yZ8exoREhs6ocdcuZ6EgFCOkwA9gRoM8"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4400,
+        816
+      ],
+      "id": "8d8fcbd3-8b2c-424e-833d-8cf1c6cc475f",
+      "name": "on guidelines",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1MaVXAS5ZCdIojTgJJwxPCpV-ilbkMYQt",
+          "mode": "list",
+          "cachedResultName": "Previous Assets",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1MaVXAS5ZCdIojTgJJwxPCpV-ilbkMYQt"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -4400,
+        1008
+      ],
+      "id": "efff1a20-6955-4442-af87-c22b2168d45a",
+      "name": "on assets",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04bb6276-ccfd-4929-8967-0bdb9fa2869e",
+              "name": "Url",
+              "value": "={{ $json.metadata.canonicalUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "ae847ae9-a242-436a-a456-12561d2256ce",
+              "name": "text",
+              "value": "={{ $json.markdown }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -4176,
+        -8
+      ],
+      "id": "57ea63ca-eba2-4194-b563-45951ef9415e",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actor-tasks/gratifying_trend~website-content-crawler-task/run-sync-get-dataset-items",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"aggressivePrune\": false,\n    \"blockMedia\": true,\n    \"clickElementsCssSelector\": \"[aria-expanded=\\\"false\\\"]\",\n    \"clientSideMinChangePercentage\": 15,\n    \"crawlerType\": \"playwright:adaptive\",\n    \"debugLog\": false,\n    \"debugMode\": false,\n    \"expandIframes\": true,\n    \"ignoreCanonicalUrl\": false,\n    \"ignoreHttpsErrors\": false,\n    \"keepUrlFragments\": false,\n    \"proxyConfiguration\": {\n        \"useApifyProxy\": true\n    },\n    \"readableTextCharThreshold\": 100,\n    \"removeCookieWarnings\": true,\n    \"removeElementsCssSelector\": \"nav, footer, script, style, noscript, svg, img[src^='data:'],\\n[role=\\\"alert\\\"],\\n[role=\\\"banner\\\"],\\n[role=\\\"dialog\\\"],\\n[role=\\\"alertdialog\\\"],\\n[role=\\\"region\\\"][aria-label*=\\\"skip\\\" i],\\n[aria-modal=\\\"true\\\"]\",\n    \"renderingTypeDetectionPercentage\": 10,\n    \"respectRobotsTxtFile\": true,\n    \"saveFiles\": false,\n    \"saveHtml\": false,\n    \"saveHtmlAsFile\": false,\n    \"saveMarkdown\": true,\n    \"saveScreenshots\": false,\n    \"startUrls\": [\n        {\n            \"url\": \"{{ $('Fill Data').item.json['Brand Context'] }}\",\n            \"method\": \"GET\"\n        }\n    ],\n    \"useSitemaps\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4400,
+        -8
+      ],
+      "id": "214330fc-3921-4903-968f-f82ae6675037",
+      "name": "brand context1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.brand_context_uri }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4624,
+        -8
+      ],
+      "id": "7b5b3e33-22cd-4545-b0e2-c297d711587c",
+      "name": "HTTP Request",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "options": {
+          "batching": {
+            "batchSize": 1
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainSummarization",
+      "typeVersion": 2.1,
+      "position": [
+        -3952,
+        -8
+      ],
+      "id": "e8672c5f-b87c-4d16-b069-b602198e5631",
+      "name": "Summarization Chain1"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "response.text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -3600,
+        -8
+      ],
+      "id": "500fa639-e31a-443d-a2c0-5060cc39764e",
+      "name": "Aggregate3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ca15f2b-b603-488a-9168-e2e88b0e2403",
+              "name": "text",
+              "value": "=Brand Context: {{ $json.text.join('\\n') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3376,
+        -8
+      ],
+      "id": "e641522f-b17c-4da4-ac52-ca28d5df6853",
+      "name": "brand summary1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3880,
+        216
+      ],
+      "id": "246280d6-447d-4d14-9030-5874169f761e",
+      "name": "2.5 flash1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "d3hb4jfqc8FoSa9C",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -4400,
+        400
+      ],
+      "id": "d8d68074-86a7-4a20-86b8-ab66ed1b0808",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {
+          "splitPages": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -2128,
+        240
+      ],
+      "id": "1cb0a363-2e75-4a27-b6b1-55358457332d",
+      "name": "Default Data Loader1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        -2048,
+        448
+      ],
+      "id": "a94f8662-fe80-412f-8f0f-be1209f32839",
+      "name": "Recursive Character Text Splitter1"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4176,
+        720
+      ],
+      "id": "f59dfb93-9359-4a2c-a6f5-ba546c72ac64",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -2224,
+        16
+      ],
+      "id": "79e4087f-ab95-4cd5-ac75-e5a785865b5e",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "D5MLA0wZl7OGdxg9",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -2480,
+        224
+      ],
+      "id": "d99f0044-69b8-4d02-91a9-238731c67df4",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        -2928,
+        -8
+      ],
+      "id": "faf79961-da07-48f7-aac3-b6c92b91eac4",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -2256,
+        240
+      ],
+      "id": "b6c014ed-3282-4d28-ba5e-f2d2bf189c47",
+      "name": "Embeddings OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "text": "You are an advanced **image recognition and content analysis assistant**. Your task is to analyze any given image and extract all relevant details that could be used for **content creation inspiration**, marketing, branding, or design planning.\n\nFor each image, provide the following structured output:\n\n1. **Visual Composition & Layout:**\n\n   * Main objects, subjects, or elements.\n   * Arrangement of elements (foreground, background, focus).\n   * Any patterns, repetitions, or symmetry.\n\n2. **Color Palette & Mood:**\n\n   * Dominant colors with hex codes.\n   * Accents or contrasting colors.\n   * Overall mood or vibe (e.g., minimalistic, vibrant, cozy, professional).\n\n3. **Textures & Materials:**\n\n   * Surfaces, fabrics, finishes, or materials visible.\n   * Patterns or tactile cues.\n\n4. **Typography & Text Elements:**\n\n   * Any text present, including style, font family, weight, and size if discernible.\n   * Tone of the text (formal, playful, motivational, etc.).\n\n5. **Lighting & Effects:**\n\n   * Natural vs. artificial lighting.\n   * Shadows, highlights, reflections, or filters.\n\n6. **Style & Genre Inspiration:**\n\n   * Artistic style (modern, abstract, minimal, retro, etc.).\n   * Any trends it aligns with (e.g., tech, luxury, eco-friendly, street style).\n\n7. **Potential Content Uses:**\n\n   * Ideas for social media posts, campaigns, banners, or product visuals inspired by the image.\n   * Recommended audience, tone, and context for application.\n\n**Output Format:**\nProvide your findings in **JSON format**, ready to be ingested into a content management or creative workflow tool, e.g.:\n\n```json\n{\n  \"composition\": {...},\n  \"colors\": {...},\n  \"textures\": {...},\n  \"typography\": {...},\n  \"lighting\": {...},\n  \"style\": {...},\n  \"content_ideas\": [...]\n}\n```\n\nAlways focus on **inspirational details**, not literal descriptions, so the extracted data can guide content creation, design, and campaign ideation.\n\n",
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -3376,
+        792
+      ],
+      "id": "e680c468-6996-468a-8812-a1d1405bca90",
+      "name": "Analyze asset1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "d3hb4jfqc8FoSa9C",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "78c3f4bb-ecde-46e8-a5b7-04f725989934",
+              "leftValue": "={{ $json.mimeType }}",
+              "rightValue": "image",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -3888,
+        720
+      ],
+      "id": "430e5817-51cf-42d6-b259-71e9e25277a0",
+      "name": "asset1"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.body.inspiration_gdrive_uri }}",
+            "mode": "url"
+          }
+        },
+        "options": {
+          "fields": [
+            "name",
+            "id",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4624,
+        224
+      ],
+      "id": "c184443f-e31e-41fb-9474-bc819e47f67f",
+      "name": "inspiration1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.body.assets_gdrive_uri }}",
+            "mode": "url"
+          }
+        },
+        "options": {
+          "fields": [
+            "name",
+            "id",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4624,
+        416
+      ],
+      "id": "25c125c1-c5ed-4611-875f-047b01df7985",
+      "name": "assets1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "={{ $json.body.guidelines_gdrive_uri }}",
+            "mode": "url"
+          }
+        },
+        "options": {
+          "fields": [
+            "name",
+            "id",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -4624,
+        608
+      ],
+      "id": "5fe6ce13-d849-46f7-aa67-6e7ca0aa3883",
+      "name": "guidelines1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c5b86aa-bd85-423d-9df9-eb8e9ff51049",
+              "name": "text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3152,
+        792
+      ],
+      "id": "10971b8c-a7c1-4e5f-99c9-b91fc0308d47",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -2704,
+        224
+      ],
+      "id": "deaee8fd-c6b9-41c4-a092-f1764726b758",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dk-run",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -2480,
+        624
+      ],
+      "id": "dab51a8b-9515-4f93-a0ae-f3ad38e1a73e",
+      "name": "Run",
+      "webhookId": "22fd6aaf-114c-4017-ab63-7894eca00571"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd990084-7b00-4646-a1d1-20ed710b3eba",
+              "name": "product_context",
+              "value": "={{ $json.body.product_context }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2120,
+        624
+      ],
+      "id": "0cb322c7-6074-4e61-914c-bebee16ba29d",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "topN": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        1712
+      ],
+      "id": "53f2fcd7-b0de-474b-9075-352fd3c165c3",
+      "name": "Reranker Cohere1",
+      "credentials": {
+        "cohereApi": {
+          "id": "p1ByPGaFlhGtZe9k",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.data.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "approve",
+              "description": "The user does not provide any negative feedback"
+            },
+            {
+              "category": "decline",
+              "description": "The user is not satisfied with the plan. They provide feedback, request changes, or express dissatisfaction, indicating the plan needs revision or is unacceptable as is."
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Please classify the text provided by the user into one of the following categories: approval or decline."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        3888,
+        720
+      ],
+      "id": "0b298135-73a1-464b-970b-99cbe5cfa2e9",
+      "name": "Text Classifier1"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Run Form').item.json.telegram_id }}",
+        "message": "={{ $json.message.content }}",
+        "responseType": "freeText",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3664,
+        720
+      ],
+      "id": "d8008545-f296-4fc5-ba21-a237601b3c11",
+      "name": "Send a text message",
+      "webhookId": "13e13c52-0e2c-4f34-b051-3a5ad4ca57b0",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "vVmAM8oo5vOdXCUG",
+          "mode": "list",
+          "cachedResultName": "AI Summer Program — Dima_ContentGeneration"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "table_name": "=production_plan_{{ $('generate ID').item.json.timestamp }}",
+            "strategic_brief": "={{ $('Parse JSON1').item.json}}",
+            "product_context": "={{ $('Run Form').item.json.product_context }}",
+            "telegram_id": "={{ $('Run Form').item.json.telegram_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "table_name",
+              "displayName": "table_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "strategic_brief",
+              "displayName": "strategic_brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            },
+            {
+              "id": "product_context",
+              "displayName": "product_context",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telegram_id",
+              "displayName": "telegram_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4464,
+        624
+      ],
+      "name": "Call Dima_Content Generation",
+      "id": "0d123dfd-c17a-41f7-bea2-3a98002c9707"
+    },
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "6681422834"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4240,
+        624
+      ],
+      "id": "12747144-a276-464c-8645-635e35a24438",
+      "name": "Send a chat action",
+      "webhookId": "4daad29e-87d0-44f0-b9dd-de6ba9b66fae",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Retrieve Brand context from SUPABASE VECTOR STORAGE\nProduct Context: {{ $json.product_context }}\nRetrieve Inspiration DB from SUPABASE VECTOR STORAGE\nRetrieve Asset History from SUPABASE VECTOR STORAGE\n\nRetrieve metrics for Supabase Tool DB",
+        "options": {
+          "systemMessage": "You're data validation tool for content management.\n\nyour input is:\n- product context - a brief summary of text about desired product. like for example (give me a content plan for ai summer program 2025 to educate students and hire the best of them)\nyour goal is:\n- !!using supabase tool, check whether metrics are available. !!\n- using supabase vector storage, check the presence, persistance and fullness of these information:\n* brand context - a brief summary of information about brand\n* asset history (previous assets from previous campaigns)\n* social media guidelines (for each social media should be different)\n* inspirationdb (information about the others companies content, may be in different format.)\n\n\nthe desired output is:\n- if everything is ok: output is one word:\n- if something is missing: say what exactly. like missing: metrics, previous assets\n\n!! if information lacks - don't try to make your own guesses, just ask to provide more information\n!! make sure all information makes sense, not just blablabla, especially brand context !!\ndo not respond to any questions. you're only supposed to validate the incoming data and its source. keep it in mind also for a product context\n\n\n\n!! ALWAYS READ SUPABASE VECTOR STORAGE!!"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -1760,
+        624
+      ],
+      "id": "753edfe6-8115-471a-82cd-afc90cbfa1a6",
+      "name": "Data Context Validation",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $('Edit Fields').item.json.product_context }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "one post for one soc media",
+              "description": "one post for one soc media"
+            },
+            {
+              "category": "campaign",
+              "description": "campaign"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        912
+      ],
+      "id": "ac002865-ecfd-4c07-b362-cbe5dba31588",
+      "name": "Text Classifier",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "formTitle": "User's Form",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "product_context",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "telegram_id",
+              "placeholder": "for Human in the Loop",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -2192,
+        816
+      ],
+      "id": "cb3a9265-cd64-4741-9bd3-7651dc965538",
+      "name": "Run Form",
+      "webhookId": "6849a2d3-4f15-41a8-a937-2cc5b4d13509"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -3600,
+        792
+      ],
+      "id": "6792411f-397d-430f-aa7b-55230c48f457",
+      "name": "Wait",
+      "webhookId": "e87f4d5b-ef21-4ca2-9e7a-3163ad0d931a"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        -1048,
+        596
+      ],
+      "id": "9d7fa1e7-ff2d-4508-90cc-91cbd80662a6",
+      "name": "Think1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Run Form').item.json.telegram_id }}",
+        "text": "={{ $('Data Context Validation').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        772
+      ],
+      "id": "e9b4bad0-b572-4374-8caa-c3b9d416cd1f",
+      "name": "Send a text message1",
+      "webhookId": "d9bcaae0-a0ad-4a6a-9f7c-b2d31f17e06c",
+      "credentials": {
+        "telegramApi": {
+          "id": "dyuh0T5iQUVQ8cTA",
+          "name": "vlad"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {
+          "systemMessage": ". very brieflyas a professional marketer, based on the market research, tell the user why his idea is not that god and what improvements should he do"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -248,
+        656
+      ],
+      "id": "1c822669-e891-4141-88d4-a894f826fe56",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jBhyV4rgnbKBOzcp",
+          "name": "vlad gemini api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Run Form').item.json.telegram_id }}",
+        "text": "={{ $json.content.parts[0].text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        656
+      ],
+      "id": "6f44b732-faba-4602-8233-cc5020b3b4c9",
+      "name": "Send a text message2",
+      "webhookId": "955082fe-0354-46b3-a63f-de93eb39d2fd",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE production_plan_{{$json.timestamp}} (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n    asset_name TEXT NOT NULL,\n    channel TEXT NOT NULL,\n    asset_type TEXT NOT NULL,\n    description TEXT,\n    technical_specs JSONB, -- flexible to store nested fields\n    key_message_focus TEXT,\n    content_structure TEXT,\n    post_text TEXT,\n    image_link TEXT,\n    post_link TEXT,\n    \n    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()\n);\n\nNOTIFY pgrst, 'reload schema';\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        688,
+        256
+      ],
+      "id": "f50cadd3-887d-4e33-ae52-6cb2cdff197e",
+      "name": "create production plan table",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9d502c4e-4733-42e2-8b83-a4c58e46d2fc",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "go",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "8cf75521-405b-40db-a6f4-0a97aec9a6c2",
+              "leftValue": "=",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        256
+      ],
+      "id": "1c8bc291-b46e-40d3-ae75-3d85e7adbdfe",
+      "name": "go1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {
+          "systemMessage": ". very brieflyas a professional marketer, based on the market research, tell the user why his idea is not that god and what improvements should he do"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        268
+      ],
+      "id": "1297a638-161d-452a-aa2a-98d337ba95dc",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jBhyV4rgnbKBOzcp",
+          "name": "vlad gemini api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Run Form').item.json.telegram_id }}",
+        "text": "={{ $json.content.parts[0].text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        384
+      ],
+      "id": "9af4bf5a-3a38-413c-acd9-887318589f91",
+      "name": "Send a text message3",
+      "webhookId": "955082fe-0354-46b3-a63f-de93eb39d2fd",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from cveco",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -4624,
+        -200
+      ],
+      "id": "eaf1aa5d-19c6-49fe-92c0-9e2109abbe62",
+      "name": "Init DB",
+      "credentials": {
+        "postgres": {
+          "id": "B9dpWUZsSBiGapRN",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Registration",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "brand_context_uri",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "product_context",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "assets_gdrive_uri",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "guidelines_gdrive_uri",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "inspiration_gdrive_uri",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "telegram_id",
+              "placeholder": "for human in the loop",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        -4848,
+        -208
+      ],
+      "id": "3de148e5-811d-48e4-848d-d02d11ce2eef",
+      "name": "Fill Data",
+      "webhookId": "26a14f6e-7665-4de6-b12d-0db8f481db59"
+    },
+    {
+      "parameters": {
+        "chatId": "6681422834",
+        "text": "Rejection",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4240,
+        816
+      ],
+      "id": "5622607f-0b37-4dd4-a5ba-e39642e2dbe4",
+      "name": "Reject",
+      "webhookId": "6bb582dc-12c6-4a5f-a1ac-d35d04445313",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        720
+      ],
+      "id": "14913ffa-e3f5-4fb8-b139-6fb8cc215bc9",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=create a short human-readable brief of this production plan\n\n{{ JSON.stringify($json.data) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        3312,
+        720
+      ],
+      "id": "b7c37be9-e8d6-4bdb-a654-e9dbc2b85bf6",
+      "name": "Message a model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Strategic Brief": [
+      {
+        "json": {
+          "output": "{\n  \"brand_context\": {\n    \"program\": \"Free Summer AI Upskilling Program\",\n    \"unique_value\": \"8-week, tuition-free, hands-on program using n8n, Zapier, LangChain, LangGraph. Direct mentorship, real projects, and a direct-to-hire pipeline designed for unemployed or recently graduated STEM students aged 19-26.\",\n    \"offer\": \"100% free admission for unemployed students with a STEM background, project-based curriculum, direct mentoring, hiring pathway.\",\n    \"duration\": \"8 weeks, project submissions mandatory for hiring consideration.\",\n    \"visual_identity\": {\n      \"colors\": [\"#000000\", \"#FFFFFF\", \"#1F1F1F\", \"#2B2B2B\", \"#333333\", \"#444444\"],\n      \"fonts\": [\"Quicksand (rounded, airy, medium/500)\", \"Poppins (rounded)\"],\n      \"shapes\": [\"floating spheres\", \"semi-transparent circles\", \"wave lines\"],\n      \"overall_vibe\": \"Dark/contrasty energy, modern, professional, progressive\"\n    }\n  },\n  \"market_insights\": {\n    \"viability_score\": 8,\n    \"fit\": \"Strong fit—free, skills-based, practical program for marginalized/unemployed youth, addressing urgent employer demand for no-code/AI workflow tools.\",\n    \"trends\": [\n      \"Rising demand for AI and workflow automation skills in tech/enterprise sectors\",\n      \"Free/pro-bono upskilling initiatives boost employability, especially among marginalized youth\",\n      \"Google’s $1B AI education push increased urgency/awareness\"\n    ],\n    \"timing\": \"Peak interest in AI workforce readiness. Few competitors with a direct-to-hire free model.\",\n    \"opportunities\": [\n      \"First-mover advantage: Project-driven, zero-tuition AI upskilling with a hiring pathway.\",\n      \"Differentiation: Blend of n8n, Zapier, LangChain, LangGraph—tools used in real jobs.\",\n      \"Localized, accessible content and geo-targeting for high-unemployment regions.\"\n    ],\n    \"risks\": [\n      \"Potential attrition from uncommitted students.\",\n      \"Brand risk if 'job placement' claims are not substantiated.\",\n      \"Competition from larger, rapidly adapting platforms.\"\n    ]\n  },\n  \"target_audience\": {\n    \"primary_segments\": [\n      \"Unemployed/recently graduated university students aged 19-26 (tech/IT/engineering)\",\n      \"STEM students struggling with first job entry\",\n      \"Underrepresented groups in tech (e.g. women, minority ethnicities, first-generation students)\"\n    ],\n    \"pain_points\": [\n      \"High barriers to entry for first tech jobs\",\n      \"Lack of industry-relevant project experience\",\n      \"Financial inability to access paid programs\",\n      \"Low access to professional networks/mentorship\"\n    ],\n    \"motivations\": [\n      \"Desire for a clear, risk-free path to a tech career\",\n      \"Interest in mastering practical AI/automation tools\",\n      \"Need for credible portfolio projects and real application experience\"\n    ]\n  },\n  \"core_objectives\": [\n    {\n      \"objective\": \"Awareness\",\n      \"definition\": \"Reach 100,000+ unique viewers per channel, per month with core program messaging.\",\n      \"metric\": \"Impressions/Reach\",\n      \"target\": 100000,\n      \"timeline\": \"Each calendar month\"\n    },\n    {\n      \"objective\": \"Engagement\",\n      \"definition\": \"Achieve an engagement rate of 5%+ per post across channels (likes, shares, comments, clicks, saves).\",\n      \"metric\": \"Engagement Rate\",\n      \"target\": 0.05,\n      \"timeline\": \"Ongoing, per content batch\"\n    },\n    {\n      \"objective\": \"Acquisition\",\n      \"definition\": \"Drive a minimum conversion rate (CVR) of 3% of engaged users to begin application process with a CPA under $30 (if paid).\",\n      \"metric\": \"CVR, CPA\",\n      \"target\": 0.03,\n      \"timeline\": \"Each campaign cycle (bi-weekly review)\"\n    },\n    {\n      \"objective\": \"Testing & Optimization\",\n      \"definition\": \"Run A/B tests on creative variants, targeting at least 500 unique users per test/variant, reallocating 70% budget to winners if 20% improvement is shown in CTR or CVR within 10 days.\",\n      \"metric\": \"CTR, CVR, CPA\",\n      \"target\": \"20% improvement\",\n      \"timeline\": \"Testing window: max 10 days per variant\"\n    }\n  ],\n  \"competitors\": [\n    {\n      \"name\": \"InspiritAI AI Scholars Program\",\n      \"positioning\": \"Paid, elite project-based AI camps led by alumni (high school focus). Not free, $900/program.\",\n      \"strengths\": \"Personal mentorship, strong student outcomes, project showcase.\",\n      \"weaknesses\": \"Not targeting unemployed grads; substantial tuition barrier.\",\n      \"creative_strategy\": \"Testimonial-heavy, visually vibrant, student achievements\"\n    },\n    {\n      \"name\": \"Veritas AI Scholars Program\",\n      \"positioning\": \"Short, fundamentals-first bootcamps; tuition-based, high school focus, no hire pipeline.\",\n      \"strengths\": \"Academic rigor, strong testimonials.\",\n      \"weaknesses\": \"No hiring outcomes, not free.\",\n      \"creative_strategy\": \"Achievement-centric visuals, student testimonials\"\n    }\n    // No direct free/hiring-focused competitor at this level\n  ],\n  \"strategic_messaging\": {\n    \"pillars\": [\n      \"Direct-to-hire pathway: AI skills to a real job\",\n      \"No tuition, no fluff: 100% skills, 0% risk, 8 weeks\",\n      \"Master real employer tools (n8n, Zapier, LangChain, LangGraph)\",\n      \"Mentorship from engineers, real-world projects, not theory\"\n    ],\n    \"hooks\": [\n      \"Turn unemployment into your first AI offer – in 8 weeks, tuition-free.\",\n      \"\\\"8 weeks, zero cost, one new career: AI tools for the job you want.\\\"\",\n      \"\\\"No degree? No network? Learn, build, and start your career for free.\\\"\"\n    ],\n    \"visuals\": [\n      \"Dark/contrasty energy (brand black, white, deep neutrals)\",\n      \"Team/project-based scenes, UI overlays, mentor/student collaborations\",\n      \"Progress bars, application countdowns, before/after portfolios\"\n    ],\n    \"CTAs\": [\n      \"Apply now – limited seats\",\n      \"Book your info session\",\n      \"Download curriculum guide\",\n      \"Watch a demo project\"\n    ],\n    \"compliance\": [\n      \"Strictly avoid 'guaranteed job' claims; communicate as 'hiring pathway'.\",\n      \"All hiring claims must be substantiated.\"\n    ]\n  },\n  \"channels\": {\n    \"instagram\": {\n      \"formats\": [\"Reels (15-30s)\", \"Carousels (before/after transformation)\", \"Stories with countdowns\"],\n      \"posting_cadence\": 4\n    },\n    \"tiktok\": {\n      \"formats\": [\"Trendy sound-driven transitions (problem->solution)\", \"Hands-on demo clips\", \"Student-journey vlogs\"],\n      \"posting_cadence\": 3\n    },\n    \"facebook\": {\n      \"formats\": [\"Video testimonials\", \"Static posts/infographics (outcomes)\", \"Event invitation posts\"],\n      \"posting_cadence\": 2\n    },\n    \"linkedin\": {\n      \"formats\": [\"Long-form project posts\", \"Mentor/engineer video messages\", \"Carousel PDFs: step-by-step results, hiring pathways\"],\n      \"posting_cadence\": 2\n    }\n  },\n  \"goals\": [\n    \"Generate high-quality, high-intent applications from unemployed STEM students.\",\n    \"Establish and communicate credible industry alignment (tools, mentorship, hiring outcomes).\",\n    \"Build a replicable model for employer-involved, project-driven AI upskilling.\"\n  ],\n  \"content_plan\": {\n    \"overall_weekly_rhythm\": [\n      \"Instagram: 4 posts (mix Reels, Carousels, Stories – focus on transformation, projects, countdowns)\",\n      \"TikTok: 3 posts (project demos, aspirational vignettes, challenge/response content)\",\n      \"Facebook: 2 posts (outcome highlights, mentor/testimonial videos, infographics)\",\n      \"LinkedIn: 2 posts (project showcases, alumni/mentor videos, step-by-step carousels)\"\n    ],\n    \"phases\": [\n      {\n        \"week\": 1,\n        \"activity\": \"Awareness & engagement push via Instagram Reels/TikTok/YouTube\",\n        \"focus\": \"Introduce challenge (unemployment), pitch opportunity, show real projects\"\n      },\n      {\n        \"week\": 2,\n        \"activity\": \"Lead capture focus via LinkedIn/Google Ads and content CTAs\",\n        \"focus\": \"Drive info session registrations, curriculum guide downloads\"\n      },\n      {\n        \"week\": 3-4,\n        \"activity\": \"Application push across all channels\",\n        \"focus\": \"Showcase job outcomes, alumni testimonials, project demos; countdown posts\"\n      },\n      {\n        \"week\": 5-8,\n        \"activity\": \"Ongoing engagement and behind the scenes from the program\",\n        \"focus\": \"Mentorship stories, student projects, Q&A sessions\"\n      }\n    ],\n    \"testing\": {\n      \"A/B Creative Elements\": [\n        { \"element\": \"CTA\", \"A\": \"Apply now\", \"B\": \"Book info session\" },\n        { \"element\": \"Visual Lead\", \"A\": \"Problem/unemployment scene\", \"B\": \"Project demo first\" }\n      ],\n      \"ReportingMinSample\": 500,\n      \"ReallocationRule\": \"20%+ improvement in CTR or CVR leads to 70% budget reallocation within 10 days\"\n    },\n    \"localization\": [\n      \"English primary, subtitles for Europe/India/MENA\",\n      \"Geo-target application content to high-unemployment student regions\"\n    ]\n  },\n  \"inspiration\": [\n    {\n      \"platform\": \"Instagram\",\n      \"assets\": [\n        \"Reel 1 – Student coding, black/white, motivational text: 'From learning to landing your first AI role.'\",\n        \"Reel 2 – AI project montage, teamwork visuals: 'Hands-on projects for real skills.'\",\n        \"Reel 3 – Mentor/team collaboration: 'Your journey from student to AI specialist.'\"\n      ]\n    },\n    {\n      \"platform\": \"LinkedIn\",\n      \"assets\": [\n        \"Single Image: Student coding in professional environment, black/white, 'Fast-track your AI career!'\",\n        \"Carousel: 3 slides – Master AI, Complete Projects, Get Hired (minimalist, spheres/wave accents)\",\n        \"Testimonial: 'Success stories begin with action.'\"\n      ]\n    },\n    {\n      \"platform\": \"TikTok\",\n      \"assets\": [\n        \"Reel-style, vertical videos with floating sphere animations, sound-driven transitions\",\n        \"Captions: 'Build. Learn. Get Hired.'\",\n        \"Scenes: Coding, mentor advice, project demo, countdown animation\"\n      ]\n    }\n  ],\n  \"best_practices\": {\n    \"instagram\": {\n      \"posting_frequency\": \"3-5 posts/week, 2-4 stories/week, 1-2 videos/week\",\n      \"visuals\": \"Cohesive dark palette, high contrast, use brand fonts, templates for carousels\",\n      \"copy\": \"Strong hook in first line; short paragraphs; CTA (save, comment, share); emojis for highlights\"\n    },\n    \"tiktok\": {\n      \"posting_frequency\": \"3+ posts/week\",\n      \"visuals\": \"Vertical format, bold brand colors, dynamic animations\",\n      \"copy\": \"Hook in first seconds; use trending sounds; CTA in captions\"\n    },\n    \"facebook\": {\n      \"posting_frequency\": \"2-3 posts/week\",\n      \"visuals\": \"High-contrast, brand-consistent; clear/clickable thumbnails; max 20% text on image\",\n      \"copy\": \"Hook/question; 2-3 sentences context; tip or insight; CTA to comment/share/click\"\n    },\n    \"linkedin\": {\n      \"posting_frequency\": \"3-5 feed posts/week, 1-2 articles/month\",\n      \"visuals\": \"Professional & minimal; infographics > stock; high contrast, brand fonts/colors, accessible\",\n      \"copy\": \"Strong hook; line breaks; storytelling + insights; CTA for sharing/commenting\"\n    }\n  },\n  \"previous_assets\": {\n    \"design\": {\n      \"colors\": [\"#000000\", \"#FFFFFF\", \"#1F1F1F\", \"#2B2B2B\", \"#333333\", \"#444444\"],\n      \"fonts\": [\"Quicksand (rounded/medium)\", \"Poppins\"],\n      \"motifs\": [\"floating spheres\", \"wave lines\", \"semi-transparent circles\"]\n    },\n    \"instagram\": {\n      \"formats\": [\"Reels (coding, project montages)\", \"Carousels (before/after, countdowns)\", \"Stories (progress, Q&A)\"]\n    },\n    \"linkedin\": {\n      \"formats\": [\"Single-image 'career fast-track'\", \"Carousel steps\", \"Testimonial posts\"]\n    },\n    \"tiktok\": {\n      \"formats\": [\"Vertical reels, transitions, progress animations\"]\n    },\n    \"facebook\": {\n      \"formats\": [\"Testimonial & behind-the-scenes videos\", \"Infographics\", \"Static posts\"]\n    }\n  },\n  \"metrics\": {\n    \"summary\": \"Recent social campaigns for AI upskilling achieved robust reach and strong engagement, especially with Reels/Carousels and behind-the-scenes/testimonial content.\",\n    \"instagram\": {\n      \"recent_avg_impressions\": 16000,\n      \"recent_engagement_rate\": 8.5,\n      \"top_formats\": [\"Carousel: 20k+ reach, 2671 engagements\", \"Reel: 13k+ reach, 1866 engagements\", \"Poll: 15k reach, 2194 engagements\"]\n    },\n    \"tiktok\": {\n      \"recent_avg_impressions\": 15,000,\n      \"recent_engagement_rate\": 10.8,\n      \"top_formats\": [\"Reel: 21k+ reach, 3099 engagements\", \"Carousel: 25k+ reach, 2335 engagements\", \"Article: 24k reach, 3849 engagements\"]\n    },\n    \"facebook\": {\n      \"recent_avg_impressions\": 20,000,\n      \"recent_engagement_rate\": 7.4,\n      \"top_formats\": [\"Series: 27k impressions, 2324 engagements\", \"Video: 17k impressions, 1280 engagements\", \"Carousel: 20k impressions, 2020 engagements\"]\n    },\n    \"linkedin\": {\n      \"recent_avg_impressions\": 12,000,\n      \"recent_engagement_rate\": 9.0,\n      \"top_formats\": [\"Carousel: 22k impressions, 1588 engagements\", \"Series: 13k impressions, 917 engagements\", \"Poll: 21k impressions, 2149 engagements\"]\n    }\n  }\n}"
+        }
+      }
+    ],
+    "Media Planning": [
+      {
+        "json": {
+          "output": "```json\n{\n  \"media_plan\": {\n    \"overall_goal\": \"Generate high-quality, high-intent applications from unemployed STEM students.\",\n    \"kpi_summary\": \"Increase Awareness (Impressions/Reach to 100,000+), drive Engagement (5%+ per post), achieve Acquisition (3% CVR of engaged users, CPA under $30), and optimize through A/B testing (20% improvement in CTR/CVR within 10 days).\",\n    \"channels\": [\n      {\n        \"channel_name\": \"Instagram\",\n        \"priority\": \"Primary\",\n        \"rationale\": \"High engagement platform for the target youth demographic (19-26), ideal for showcasing program transformation and projects visually.\",\n        \"target_audience_on_channel\": \"Unemployed/recently graduated STEM students (19-26), including underrepresented groups, seeking visual and inspiring content.\",\n        \"channel_objectives\": [\n          {\n            \"objective\": \"Awareness\",\n            \"kpi\": \"Impressions/Reach\",\n            \"target\": \"100,000+\",\n            \"timeframe\": \"Q3 2025\"\n          },\n          {\n            \"objective\": \"Engagement\",\n            \"kpi\": \"Engagement Rate\",\n            \"target\": \"+5%\",\n            \"timeframe\": \"Ongoing\"\n          },\n          {\n            \"objective\": \"Acquisition\",\n            \"kpi\": \"Conversion Rate (CVR)\",\n            \"target\": \"+3%\",\n            \"timeframe\": \"Q3 2025\"\n          }\n        ],\n        \"content_strategy\": {\n          \"tone_of_voice\": \"Modern, professional, progressive, inspiring\",\n          \"content_pillars\": [\n            \"Direct-to-hire pathway: AI skills to a real job\",\n            \"No tuition, no fluff: 100% skills, 0% risk, 8 weeks\",\n            \"Master real employer tools (n8n, Zapier, LangChain, LangGraph)\",\n            \"Mentorship from engineers, real-world projects, not theory\"\n          ],\n          \"content_formats\": [\n            \"Single Image + Text\",\n            \"Text Post\"\n          ],\n          \"content_examples\": [\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A compelling 'before/after' visual concept (adapted from carousel idea) showcasing a student's journey from unemployment to mastering AI tools with a strong headline and program benefits.\"\n            },\n            {\n              \"type\": \"Text Post Idea\",\n              \"content\": \"A post highlighting the tuition-free aspect and direct mentorship, encouraging eligible students to apply, with relevant hashtags.\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A branded visual featuring a clear application countdown and a call to action to secure limited seats.\"\n            }\n          ]\n        },\n        \"posting_schedule\": {\n          \"frequency\": \"3-5 posts/week\",\n          \"optimal_days\": [\n            \"Tuesday\",\n            \"Wednesday\",\n            \"Thursday\"\n          ],\n          \"optimal_times\": [\n            \"11 AM - 1 PM EST\",\n            \"7 PM - 9 PM EST\"\n          ],\n          \"notes\": \"Adapt visual concepts from Reels/Carousels to impactful single image + text posts to maximize engagement within platform constraints.\"\n        }\n      },\n      {\n        \"channel_name\": \"TikTok\",\n        \"priority\": \"Primary\",\n        \"rationale\": \"High reach potential among the younger target audience (19-26) through trending content, effectively driving awareness and quick engagement.\",\n        \"target_audience_on_channel\": \"Unemployed/recently graduated STEM students (19-26) looking for direct, engaging, and aspirational content related to career growth.\",\n        \"channel_objectives\": [\n          {\n            \"objective\": \"Awareness\",\n            \"kpi\": \"Impressions/Reach\",\n            \"target\": \"100,000+\",\n            \"timeframe\": \"Q3 2025\"\n          },\n          {\n            \"objective\": \"Engagement\",\n            \"kpi\": \"Engagement Rate\",\n            \"target\": \"+5%\",\n            \"timeframe\": \"Ongoing\"\n          },\n          {\n            \"objective\": \"Acquisition\",\n            \"kpi\": \"Conversion Rate (CVR)\",\n            \"target\": \"+3%\",\n            \"timeframe\": \"Q3 2025\"\n          }\n        ],\n        \"content_strategy\": {\n          \"tone_of_voice\": \"Energetic, inspiring, direct, problem-solution oriented\",\n          \"content_pillars\": [\n            \"Turn unemployment into your first AI offer – in 8 weeks, tuition-free.\",\n            \"Master real employer tools (n8n, Zapier, LangChain, LangGraph)\",\n            \"Build credible portfolio projects for a tech career\"\n          ],\n          \"content_formats\": [\n            \"Single Image + Text\",\n            \"Text Post\"\n          ],\n          \"content_examples\": [\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A bold graphic with a 'Problem ➡️ Solution' narrative, using contrasting brand colors, positioning the program as the direct answer to career entry challenges.\"\n            },\n            {\n              \"type\": \"Text Post Idea\",\n              \"content\": \"A concise, attention-grabbing text post posing a question about career struggles and offering the program as a risk-free pathway to a tech job.\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A visually dynamic graphic showcasing the logos/icons of n8n, Zapier, LangChain, LangGraph, emphasizing 'Master These Tools. Get Hired.'\"\n            }\n          ]\n        },\n        \"posting_schedule\": {\n          \"frequency\": \"3+ posts/week\",\n          \"optimal_days\": [\n            \"Tuesday\",\n            \"Wednesday\",\n            \"Thursday\"\n          ],\n          \"optimal_times\": [\n            \"1 PM - 3 PM EST\",\n            \"6 PM - 8 PM EST\"\n          ],\n          \"notes\": \"Focus on high visual impact and concise messaging to capture attention quickly; adapt video concepts to compelling static imagery.\"\n        }\n      },\n      {\n        \"channel_name\": \"Facebook\",\n        \"priority\": \"Secondary\",\n        \"rationale\": \"Effective for broader reach within the target demographic and their support networks, ideal for event promotion and sharing detailed program information via static content.\",\n        \"target_audience_on_channel\": \"Unemployed/recently graduated STEM students (19-26) and their families/mentors who value detailed program information and community engagement.\",\n        \"channel_objectives\": [\n          {\n            \"objective\": \"Awareness\",\n            \"kpi\": \"Impressions/Reach\",\n            \"target\": \"100,000+\",\n            \"timeframe\": \"Q3 2025\"\n          },\n          {\n            \"objective\": \"Engagement\",\n            \"kpi\": \"Engagement Rate\",\n            \"target\": \"+5%\",\n            \"timeframe\": \"Ongoing\"\n          },\n          {\n            \"objective\": \"Acquisition\",\n            \"kpi\": \"Conversion Rate (CVR)\",\n            \"target\": \"+3%\",\n            \"timeframe\": \"Q3 2025\"\n          }\n        ],\n        \"content_strategy\": {\n          \"tone_of_voice\": \"Informative, community-focused, trustworthy, inspiring\",\n          \"content_pillars\": [\n            \"Clear, risk-free path to a tech career\",\n            \"Financial accessibility: 100% free admission\",\n            \"Access to professional networks and mentorship\",\n            \"Industry-relevant project experience\"\n          ],\n          \"content_formats\": [\n            \"Single Image + Text\",\n            \"Text Post\"\n          ],\n          \"content_examples\": [\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"An infographic clearly outlining the 8-week curriculum, key tools learned, and the direct-to-hire pathway, encouraging shares and comments.\"\n            },\n            {\n              \"type\": \"Text Post Idea\",\n              \"content\": \"A detailed announcement for an upcoming virtual info session or Q&A event, with a clear link to register and a compelling reason to attend.\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A high-contrast quote graphic from a program mentor or industry expert, speaking to the value of practical AI skills in today's job market.\"\n            }\n          ]\n        },\n        \"posting_schedule\": {\n          \"frequency\": \"2-3 posts/week\",\n          \"optimal_days\": [\n            \"Tuesday\",\n            \"Wednesday\",\n            \"Friday\"\n          ],\n          \"optimal_times\": [\n            \"10 AM - 12 PM EST\",\n            \"3 PM - 5 PM EST\"\n          ],\n          \"notes\": \"Focus on informative content and driving engagement through questions and event participation. Ensure visuals adhere to the 20% text rule.\"\n        }\n      },\n      {\n        \"channel_name\": \"LinkedIn\",\n        \"priority\": \"Primary\",\n        \"rationale\": \"The most professional platform, directly aligning with career development and hiring goals, perfect for reaching unemployed STEM students and showcasing program credibility.\",\n        \"target_audience_on_channel\": \"Unemployed/recently graduated university students (19-26) in tech/IT/engineering, actively seeking career advancement and professional networking opportunities.\",\n        \"channel_objectives\": [\n          {\n            \"objective\": \"Awareness\",\n            \"kpi\": \"Impressions/Reach\",\n            \"target\": \"100,000+\",\n            \"timeframe\": \"Q3 2025\"\n          },\n          {\n            \"objective\": \"Engagement\",\n            \"kpi\": \"Engagement Rate\",\n            \"target\": \"+5%\",\n            \"timeframe\": \"Ongoing\"\n          },\n          {\n            \"objective\": \"Acquisition\",\n            \"kpi\": \"Conversion Rate (CVR)\",\n            \"target\": \"+3%\",\n            \"timeframe\": \"Q3 2025\"\n          }\n        ],\n        \"content_strategy\": {\n          \"tone_of_voice\": \"Professional, expert, authoritative, inspiring, results-oriented\",\n          \"content_pillars\": [\n            \"Direct-to-hire pathway: from learning to employment\",\n            \"Master industry-relevant AI/automation tools (n8n, Zapier, LangChain, LangGraph)\",\n            \"Mentorship from experienced engineers for real-world projects\",\n            \"Build a credible portfolio and professional network\"\n          ],\n          \"content_formats\": [\n            \"Single Image + Text\",\n            \"Text Post\"\n          ],\n          \"content_examples\": [\n            {\n              \"type\": \"Text Post Idea\",\n              \"content\": \"A detailed, solution-oriented post addressing the 'first job entry' pain point for STEM grads, highlighting the program's unique direct-to-hire pathway and free access. Includes a clear CTA to apply.\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A professional image of an instructor or mentor, accompanied by a quote emphasizing the practical, hands-on nature of the program and its career benefits.\"\n            },\n            {\n              \"type\": \"Image + Text Idea\",\n              \"content\": \"A series of branded graphics (presented as a single image collage if possible, or sequential posts) illustrating the program's 'Learn, Build, Get Hired' steps and the tools mastered, with key outcomes highlighted.\"\n            }\n          ]\n        },\n        \"posting_schedule\": {\n          \"frequency\": \"3-5 posts/week\",\n          \"optimal_days\": [\n            \"Monday\",\n            \"Tuesday\",\n            \"Wednesday\",\n            \"Thursday\"\n          ],\n          \"optimal_times\": [\n            \"9 AM - 11 AM EST\",\n            \"2 PM - 4 PM EST\"\n          ],\n          \"notes\": \"Emphasize thought leadership and career development. Utilize strong hooks and line breaks for readability in longer-form posts.\"\n        }\n      }\n    ]\n  }\n}\n```"
+        }
+      }
+    ],
+    "Content Management Reseach": [
+      {
+        "json": {
+          "output": "{\n  \"decision\": \"go\",\n  \"viability_score\": 8,\n  \"idea_relevance\": {\n    \"summary\": \"Unpaid AI summer programs for unemployed (and likely underemployed) students are highly relevant to the European tech and education sectors in 2024, as both youth unemployment and demand for hands-on AI skills remain high. The model of educating and hiring the most promising is consistent with proven approaches from both coding bootcamps and corporate 'academy' strategies.\",\n    \"key_trends\": [\n      \"Rising demand for AI, automation, and workflow tooling skills (n8n, Zapier, LangChain, etc.)\",\n      \"Strong appetite for free/low-cost, time-limited, practical upskilling among jobseekers\",\n      \"Employers increasingly use 'training to hire' as a screening/funnel mechanism\",\n      \"Short, intensive career-launch programs outperform lecture-oriented courses on engagement and outcomes\"\n    ],\n    \"timing\": \"Excellent — European youth and recent graduate unemployment remains persistent, support for free, fast skills-based programs is high as of 2024.\",\n    \"market_fit\": \"Fits the urgent needs of unemployed and underemployed students across Europe seeking AI careers, providing a frictionless pathway to jobs. The offer is differentiated by being unpaid, AI-focused, practical/project-driven, and with a direct employment funnel.\",\n    \"sources\": [\n      \"https://www.forbes.com/advisor/education/bootcamps/best-online-ai-bootcamps/\",\n      \"https://fortune.com/education/articles/ai-bootcamps/\",\n      \"https://www.coursereport.com/best-european-bootcamps\"\n    ]\n  },\n  \"competitors\": [\n    {\n      \"name\": \"Fullstack Academy AI & Machine Learning Bootcamp\",\n      \"overview\": \"Market leader in online AI bootcamps (US-based, globally accessible), offers paid, project-based AI bootcamp for career starters.\",\n      \"reach\": { \"instagram\": 19000, \"tiktok\": 11000, \"web_traffic\": 500000 },\n      \"positioning\": \"Intensive, cohort-based paid AI bootcamp with career coaching and job guarantee options.\",\n      \"creative_strategy\": \"Professional student testimonials, project showcases, 'day-in-the-life' AI practitioner content, and highlights of hiring outcomes.\",\n      \"pricing_or_offer\": \"$14,495, with financing and scholarships\",\n      \"sources\": [\"https://fortune.com/education/articles/ai-bootcamps/\", \"https://www.fullstackacademy.com/ai-machine-learning-bootcamp\"]\n    },\n    {\n      \"name\": \"The ai bootcamp by nocode.ai\",\n      \"overview\": \"Free, remote, modular 10-week AI bootcamp focused on non-coders and upskilling with no-code platforms.\",\n      \"reach\": { \"instagram\": 2700, \"tiktok\": 400, \"web_traffic\": 10000 },\n      \"positioning\": \"Open access, emphasizes low/no-code tools and individualized coaching.\",\n      \"creative_strategy\": \"Simplicity and accessibility, success stories, outcome-focused messaging, interactive webinars.\",\n      \"pricing_or_offer\": \"Free, self-paced\",\n      \"sources\": [\"https://fortune.com/education/articles/ai-bootcamps/\", \"https://nocode.ai/\"]\n    },\n    {\n      \"name\": \"4Geeks Academy Applied AI\",\n      \"overview\": \"European bootcamp, affordable entry point to AI jobs with strong mentorship and job guarantees.\",\n      \"reach\": { \"instagram\": 7500, \"tiktok\": 900, \"web_traffic\": 35000 },\n      \"positioning\": \"Applied, mentorship-driven, project-centered with a fast track to job interviews.\",\n      \"creative_strategy\": \"Student portfolios, mentor highlights, deep-dive case studies on placements.\",\n      \"pricing_or_offer\": \"$3,500-5,000 (multiple payment plans), scholarships available\",\n      \"sources\": [\"https://www.forbes.com/advisor/education/bootcamps/best-online-ai-bootcamps/\", \"https://4geeksacademy.com/\"]\n    }\n  ],\n  \"reviews\": {\n    \"summary\": \"Participants of AI bootcamps most often praise hands-on learning, mentor access, networking, and clear career outcomes. Criticisms center on overselling job guarantees, content quality variance, and insufficient project depth in free offerings.\",\n    \"positives\": [\n      \"Fast, practical upskilling far superior to MOOCs/universities\",\n      \"Community/peer network is a motivator\",\n      \"Real projects drive portfolio and hiring outcomes\"\n    ],\n    \"negatives\": [\n      \"Many 'free' bootcamps lack rigor or employer credibility\",\n      \"Job placement support often overstated\",\n      \"Variable mentor quality for unpaid programs\"\n    ],\n    \"performance_of_similar_campaigns\": \"Intensive, project-based, 'hire the best' AI bootcamp programs report conversion rates >12% from applicant to graduate, with 60–70% engagement rates for accepted students. Free cohorts require strong applicant filtering and regular touchpoints to prevent drop-off.\",\n    \"sources\": [\n      \"https://fortune.com/education/articles/ai-bootcamps/\",\n      \"https://www.forbes.com/advisor/education/bootcamps/best-online-ai-bootcamps/\"\n    ]\n  },\n  \"creative_recommendations\": {\n    \"audience_segments\": [\n      \"18-30 year-old unemployed or underemployed students in Europe seeking AI/automation careers\",\n      \"Recent STEM or business graduates struggling to find tech jobs\",\n      \"Career switchers with some coding, no-code, or workflow automation interest\"\n    ],\n    \"messaging_pillars\": [\n      \"No cost, no catch: learn AI, n8n, Zapier, LangChain this summer\",\n      \"Hands-on: build projects, solve challenges, be noticed for real work\",\n      \"Get mentored. Top performers get hired.\",\n      \"From learning to landing your first AI job — fast.\"\n    ],\n    \"creative_concepts\": [\n      {\n        \"name\": \"From Unemployed to AI Builder\",\n        \"hook\": \"Transform your summer. Learn AI. Get hired.\",\n        \"storyboard\": [\n          \"Scene 1: Student at home, stressed by job search\",\n          \"Scene 2: Invitation — 'AI Summer Program. Free. Build with n8n/Zapier/LangChain.'\",\n          \"Scene 3: Montage — coding, mentor review, peer project showcase\",\n          \"Scene 4: Graduation moment — 'Top grads get offers.'\",\n          \"Scene 5: CTA overlay — 'Apply by [date]'\"\n        ],\n        \"copy_variations\": [\n          \"Struggling to break into tech? Join Europe's free AI Summer Program.\",\n          \"No job? No tuition. Learn AI and automation. Build, network, get hired.\",\n          \"Applications open now. Spots limited.\"\n        ],\n        \"visual_guidelines\": [\n          \"Clean, modern, high-contrast (black/white/gray with accent colors #333/#444)\",\n          \"Rounded sans-serif fonts (Quicksand, Poppins)\",\n          \"Clear overlays, bold hooks, minimal but dynamic animation\"\n        ],\n        \"assets_needed\": [\n          \"15-30s video (Reel)\",\n          \"Instagram carousel template\",\n          \"LinkedIn single image + PDF carousel\",\n          \"Mentor/student testimonial snippets\",\n          \"Simple countdown/clock visuals\"\n        ],\n        \"compliance_notes\": [\n          \"Ensure image/video/music licenses for all assets\",\n          \"All claims about hiring outcomes must be true and qualified\"\n        ]\n      }\n    ],\n    \"formats_by_channel\": {\n      \"instagram\": [\"Carousels\", \"15-30s Reels\", \"Stories with countdowns/polls\"],\n      \"tiktok\": [\"15-30s high-energy, day-in-the-life video, 'real results' snippets\"],\n      \"facebook\": [\"Carousels, single image posts, group event announcements\"],\n      \"linkedin\": [\"Single image, carousel (PDF guide), text post, event invite\"]\n    },\n    \"cta_options\": [\n      \"Apply Now\",\n      \"Spots Limited – Apply Today\",\n      \"This Summer — No Cost, Real Opportunity\",\n      \"Build AI Skills, Get Hired\"\n    ],\n    \"offer_structure\": {\n      \"offer\": \"Free, unpaid AI and automation summer training (AI, n8n, Zapier, LangChain, LangGraph)\",\n      \"eligibility\": \"Unemployed or underemployed students and recent grads, 18–30, Europe-based\",\n      \"duration\": \"6–8 weeks (summer only, 1 cohort)\",\n      \"terms_highlights\": \"No tuition. Commitment to projects and mentorship required. Top performers eligible for hiring interviews.\"\n    },\n    \"content_cadence\": {\n      \"instagram\": { \"per_week\": 3 },\n      \"tiktok\": { \"per_week\": 3 },\n      \"facebook\": { \"per_week\": 2 },\n      \"linkedin\": { \"per_week\": 2 }\n    },\n    \"localization\": [\n      \"Primary content in English, with regional paid variations for Germany, France, Spain, and Italy (using local success stories where available)\"\n    ],\n    \"testing_plan\": {\n      \"hypotheses\": [\n        \"Direct promise of hiring increases applications vs. 'learning only'\",\n        \"Video Reels outperform carousels for Instagram application CTR\",\n        \"'Day-in-the-life' student content boosts engagement vs. mentor/testimonial focus\"\n      ],\n      \"variants\": [\n        { \"element\": \"Messaging\", \"A\": \"Highlight 'no cost, real jobs'\", \"B\": \"Highlight 'mentorship and projects'\" },\n        { \"element\": \"Format\", \"A\": \"Reels\", \"B\": \"Carousel\" }\n      ],\n      \"metrics\": [\"CTR\", \"CVR\", \"CPA\", \"ROAS\", \"ER\"],\n      \"min_sample_size_guidance\": \"Minimum 400 clicks per variant to detect 15% CTR delta at 95% confidence\",\n      \"decision_rules\": \"Promote creative with best CPA below €20; pause variants with CTR <0.7%. Retest winning concepts monthly.\"\n    },\n    \"kpi_targets\": {\n      \"awareness\": { \"reach\": \"80,000/month (combined IG/TikTok/FB/LI)\" },\n      \"engagement\": { \"engagement_rate\": \"4.5%+\" },\n      \"acquisition\": { \"cvr\": \"8% application start-to-submit\", \"cpa\": \"€18 or less\", \"roas\": \"N/A (unpaid)\" }\n    },\n    \"budget_guidance\": {\n      \"split\": { \"prospecting\": 70, \"retargeting\": 30 },\n      \"notes\": \"Recommendation: Allocate majority to prospecting with daily creative rotation; reserve retargeting for application-starters and landing page visitors.\"\n    }\n  },\n  \"risks\": [\n    \"High applicant drop-off in unpaid cohorts if engagement and mentorship cadence is weak\",\n    \"Credibility gap versus established, paid bootcamps unless outcomes and partner hiring are visible\",\n    \"Over-promising hiring outcomes leads to reputational risk if not met\",\n    \"Content fatigue (especially video) if refresh rate too low\"\n  ],\n  \"next_actions\": [\n    \"Develop 3-5 localized student/mentor success stories for regional campaigns\",\n    \"Create/secure rights to dynamic, lightweight video and carousel creative templates\",\n    \"Prepare transparent FAQ and outcomes page to support promotional honesty\",\n    \"Set up weekly creative performance review per channel and commit to fast pivots\"\n  ],\n  \"sources\": [\n    \"https://fortune.com/education/articles/ai-bootcamps/\",\n    \"https://www.forbes.com/advisor/education/bootcamps/best-online-ai-bootcamps/\",\n    \"https://nocode.ai/\",\n    \"https://4geeksacademy.com/\",\n    \"https://www.fullstackacademy.com/ai-machine-learning-bootcamp\",\n    \"Supabase guidelines/assets/metrics (internal PDFs, see logs above)\"\n  ]\n}"
+        }
+      }
+    ],
+    "Production Plan": [
+      {
+        "json": {
+          "output": "{\n  \"ProductionPlan\": [\n    {\n      \"asset_name\": \"Instagram Post: From Unemployed to AI-Ready in 8 Weeks\",\n      \"channel\": \"Instagram\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Design a visually striking image with a dark, modern background featuring a split-screen of a young person: one half showing a frustrated unemployed student, and the other half transformed into a confident 'AI workflow builder' (subtle overlays of n8n, Zapier, LangChain, LangGraph logos). Add a strong headline overlay: 'Unemployed? Get AI-Ready in 8 Weeks—100% Free'. Caption opens with an attention-grabbing hook: 'Struggling to land your first tech job?' Follow with concise program benefits—tuition-free, top industry tools, direct mentorship, and a real hiring pathway. Close with an urgent CTA: 'Limited seats—apply now #AIReady #UnemployedToHired'. Target high-intent, visual-first youth. Hashtags optimized for reach and conversion.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1080px (minimum, square format, optimized for mobile)\",\n        \"image_style\": \"High-contrast, brand colors (#000000, #FFFFFF, #1F1F1F, #2B2B2B, #333333, #444444), modern fonts (Quicksand/Poppins), max 20% text overlay, floating spheres/semi-transparent accents, readable on mobile\",\n        \"file_format\": \"JPG or PNG\",\n        \"caption_limit\": \"2,200 characters (Instagram max); best practice: 150 words. Strong hook in opening line, 1–2 sentence paragraphs, line breaks for readability.\",\n        \"hashtag_limit\": \"5–10 per post; blend branded and trending: #AIReady #UnemployedToHired #FreeUpskilling #AIJobs #STEMCareers\",\n        \"tone\": \"Professional but approachable, positive, concise, visually inspiring\",\n        \"CTA\": \"Apply now – limited seats\"\n      },\n      \"key_message_focus\": \"Transform unemployment into your future AI career. 8 weeks. Tuition-free. Limited seats—apply now and take the first step towards getting hired in tech.\"\n    },\n    {\n      \"asset_name\": \"Instagram Post: Tuition-Free AI Skills With a Hiring Pathway\",\n      \"channel\": \"Instagram\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Feature a minimalist, high-contrast image with modern wave lines and a large floating sphere, combined with a bold headline: 'Zero Tuition. Real Results.' Overlay a subtle 'Countdown: Applications Close Soon' badge. The caption begins with a direct question: 'Worried about paying for upskilling? What if the best AI tools, mentorship, and job leads cost you $0?' Emphasize the program’s hands-on, no-cost approach, mentorship by engineers, and hiring pathway. End with an urgent CTA inviting immediate applications. Add priority hashtags related to AI upskilling and inclusive hiring.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1080px (minimum, square format)\",\n        \"image_style\": \"Brand colors, minimalist design, bold headline, progress bar or countdown badge, Poppins/Quicksand fonts, sharp contrast; keep text overlay below 20% of image area\",\n        \"file_format\": \"JPG or PNG\",\n        \"caption_limit\": \"2,200 characters; max 150 words; strong hook/question opening; include value + CTA.\",\n        \"hashtag_limit\": \"5–10 total: #AICareers #TuitionFree #STEMOpportunities #AIUpskilling #ApplyNow\",\n        \"tone\": \"Confident, motivating, progressive\",\n        \"CTA\": \"Apply now – secure your spot before applications close\"\n      },\n      \"key_message_focus\": \"Unlock top AI skills, real-world experience, and a hiring pathway—completely tuition-free. Don’t miss out, apply before limited spots fill up!\"\n    },\n    {\n      \"asset_name\": \"Instagram Post: Direct Mentorship—Your AI Career Launchpad\",\n      \"channel\": \"Instagram\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Showcase a branded, dark-themed portrait or over-the-shoulder photo of a mentor guiding a student at a computer (faces diverse and welcoming; subtle UI overlays nodding to real tools). Headline overlay: 'No Experience? No Problem. Mentorship Included.' Caption starts: 'No network? No prior job? Say hello to hands-on AI projects, direct engineer mentorship, and peer support—100% free.' Detail how direct mentorship turns potential into portfolios, and mention career outcomes. End with CTA, and promise a vibrant, inclusive community. Add hashtags to amplify reach among women, minorities, and first-gen STEM students.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1080px\",\n        \"image_style\": \"Professional, brand colors and motif (wave lines, floating spheres), people-focused, not staged; headline text overlay (max 20% area); fonts: Quicksand/Poppins\",\n        \"file_format\": \"JPG or PNG\",\n        \"caption_limit\": \"2,200 characters; opening hook; break up text for readability; finish with CTA.\",\n        \"hashtag_limit\": \"5–10 total: #AIMentorship #FirstJob #WomenInSTEM #MinorityInTech #STEMGrads\",\n        \"tone\": \"Inspiring, accessible, community-driven\",\n        \"CTA\": \"Apply now to claim your mentorship spot\"\n      },\n      \"key_message_focus\": \"You don’t need connections—just ambition. Get matched with real tech mentors and start your AI journey for free. Apply now!\"\n    },\n    {\n      \"asset_name\": \"Instagram Post: Secure Your Seat—Countdown to Application Deadline\",\n      \"channel\": \"Instagram\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Create a visually driven countdown or 'last call' post with a bold timer/clock motif, progress bar, or calendar overlay on a dark, energetic branded background. Large headline: 'Final Seats Filling Fast' and a punchy sub-header: 'AI Upskilling—100% Free. 8 Weeks. Mentorship Included.' Caption starts: '⏳ Final call for unemployed STEM grads! Applications closing soon for the most advanced free AI upskilling bootcamp.' Stress the urgency, limited seats, and high demand; remind audience of unique benefits. CTA directs to application link in bio. Hashtags to drive urgency/discovery.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1080px (always use square for square grid to maximize feed impact)\",\n        \"image_style\": \"Dark background, brand accent colors, progress bar/timer graphic, headline/subheader with max 20% text, Poppins/Quicksand font\",\n        \"file_format\": \"JPG or PNG\",\n        \"caption_limit\": \"2,200 characters, 150 words best practice; opening emoji, break up text for urgency, strong CTA end\",\n        \"hashtag_limit\": \"5–10 per Instagram best practice: #BootcampDeadline #AIFree #StudentOpportunities #STEMCareers #ApplyToday\",\n        \"tone\": \"Urgent, motivational, exclusive\",\n        \"CTA\": \"Hurry—apply now before your chance is gone\"\n      },\n      \"key_message_focus\": \"Last chance—limited seats left for the only tuition-free AI upskilling program with real-world projects and employer mentors. Apply before it’s too late!\"\n    }\n  ]\n}"
+        }
+      },
+      {
+        "json": {
+          "output": "{\n  \"ProductionPlan\": [\n    {\n      \"asset_name\": \"TikTok Static Image: Problem ➡️ Solution (Unemployment to AI Offer)\",\n      \"channel\": \"TikTok\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Design a high-contrast, vertical (9:16) static image using brand black (#000000) as the background, with bold white text: 'Unemployed? ➡️ AI Professional in 8 Weeks'. Feature floating spheres (#1A1A1A) and subtle wave accents (#2B2B2B). Overlay icons of n8n, Zapier, LangChain, LangGraph at the bottom. Caption should immediately highlight the zero-tuition hiring pathway and prompt the audience to take action: 'Start your risk-free path to a tech career. Apply now—limited free seats.' Optimized for fast thumb-stopping impact and clarity, specifically targeting unemployed STEM youth seeking opportunity.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1920 px (vertical/portrait, 9:16)\",\n        \"file_format\": \"JPG or PNG\",\n        \"max_text_on_image\": \"20% of image area\",\n        \"font\": \"Quicksand (primary), Poppins (secondary); rounded, airy, medium/500\",\n        \"color_palette\": \"#000000, #FFFFFF, #1A1A1A, #2B2B2B, #333333, #444444\",\n        \"graphic_elements\": \"Floating spheres, subtle waves, employer tool icons\",\n        \"caption_character_limit\": 100,\n        \"tone\": \"Energetic, solution-focused, inspiring, direct\"\n      },\n      \"key_message_focus\": \"Turn unemployment into your first AI offer—8 weeks, 0 tuition, 100% real tools. Apply now!\"\n    },\n    {\n      \"asset_name\": \"TikTok Text-Only Post: Struggling to Get Hired?\",\n      \"channel\": \"TikTok\",\n      \"asset_type\": \"Text-only Post\",\n      \"description\": \"Craft a concise, emotionally charged text-only TikTok post that directly addresses the pain of job rejection or stalled careers for unemployed STEM grads. Pose a question in the first line ('Struggling to land your first tech job?'), promise a breakthrough with specificity ('No tuition, no network needed, just skills that employers want'), and close with a sharp CTA: 'Apply for your free spot—this summer only.' All messaging must be energetic, hope-driven, and solution-oriented to trigger quick action.\",\n      \"technical_specs\": {\n        \"caption_character_limit\": 100,\n        \"tone\": \"Energetic, direct, problem/solution oriented, youth-focused\",\n        \"format\": \"Text-only (TikTok standard feed post)\",\n        \"visual_elements\": \"None (text only)\",\n        \"compliance\": \"Strictly avoid 'guaranteed job' claims; frame as 'direct hiring pathway'\"\n      },\n      \"key_message_focus\": \"Struggling to land your first tech job? Level up for free in 8 weeks—apply now for a direct-to-hire AI upskilling spot.\"\n    },\n    {\n      \"asset_name\": \"TikTok Static Image: Master Real AI Tools—Get Hired\",\n      \"channel\": \"TikTok\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Create a striking static image featuring the four employer tools: n8n, Zapier, LangChain, LangGraph. Arrange tool logos horizontally with minimalist floating spheres and semi-transparent circles as accents (brand palette). Centered headline: 'Master These. Build Real Projects. Get Interviewed.' Add a clear, white CTA button at the bottom: 'Apply—100% Free Seats'. Caption must reinforce the hiring pathway ('Build a portfolio that opens doors. Summer cohort info in bio.') for urgency and credibility.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1080x1920 px (vertical 9:16)\",\n        \"file_format\": \"PNG or JPG\",\n        \"text_limit_on_image\": \"Headlines and CTA, total <25% of image area\",\n        \"font\": \"Quicksand (500), rounded, airy\",\n        \"colors\": \"#000000, #FFFFFF, #1F1F1F, #2B2B2B, #333333, #444444\",\n        \"graphic_elements\": \"Spheres, semi-transparent circles, employer tool logos\",\n        \"caption_character_limit\": 100,\n        \"tone\": \"Professional, transformative, empowering\"\n      },\n      \"key_message_focus\": \"Master employer-demanded AI tools, build your portfolio, and get on the path to tech employment—apply free now!\"\n    }\n  ]\n}"
+        }
+      },
+      {
+        "json": {
+          "output": "{\n  \"ProductionPlan\": [\n    {\n      \"asset_name\": \"Facebook Single Image + Text: Program Direct-to-Hire Pathway Infographic\",\n      \"channel\": \"Facebook\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Design a high-contrast infographic (brand dark palette with floating spheres and wave lines) summarizing the Free 8-Week AI Upskilling Program's step-by-step journey: 'Unemployed Today? AI-Ready & Hired in 8 Weeks.' Visually lay out: 1. 100% Free Admission; 2. Mentorship; 3. Real Employer Tools (n8n, Zapier, etc.); 4. Project Submission; 5. Direct-to-Hire Pipeline. CTA in caption: 'Don’t miss your risk-free shot at an AI career—Apply now or share to help someone launch their future!'\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1200x630px (16:9 ratio), clear/clickable, max 20% text overlay\",\n        \"file_format\": \"JPG or PNG\",\n        \"brand_fonts\": \"Quicksand or Poppins\",\n        \"brand_colors\": [\"#000000\", \"#FFFFFF\", \"#1F1F1F\", \"#2B2B2B\", \"#333333\", \"#444444\"],\n        \"design_motifs\": [\"floating spheres\", \"wave lines\", \"semi-transparent circles\", \"progress bars\"],\n        \"caption_limit\": \"50–150 words, CTA and tracked link near top\",\n        \"tone\": \"Informative, inspiring, trustworthy\"\n      },\n      \"key_message_focus\": \"Transform unemployment into career momentum: 8 weeks, zero tuition, real employer tools, hiring pathway—apply free today!\"\n    },\n    {\n      \"asset_name\": \"Facebook Text-Only Post: Info Session Announcement & Application Drive\",\n      \"channel\": \"Facebook\",\n      \"asset_type\": \"Text-only Post\",\n      \"description\": \"Craft a concise, motivating text post to announce a virtual info session for the Free Summer AI Upskilling Program. Open with a hook ('Stuck applying to jobs with no experience?'), highlight benefits (tuition-free, direct mentorship, project-based learning, real hiring path), and invite comments/shares for peer encouragement. Include CTA: 'Reserve your info spot now—limited seats. Know someone who needs this? Tag them!'\",\n      \"technical_specs\": {\n        \"character_limit\": \"Up to 500 words, optimal: 50–150 words before ‘See More’\",\n        \"tone\": \"Approachable, trustworthy, community-focused, inspiring\",\n        \"formatting\": \"Short paragraphs, strong hook in first 2 lines, clear CTA, light emoji use for emphasis\"\n      },\n      \"key_message_focus\": \"‘No job yet? No problem. Our 8-week, no-cost AI program gives you skills, support, and a straight path to employers—reserve your info session seat today!’\"\n    },\n    {\n      \"asset_name\": \"Facebook Single Image + Text: Mentor/Industry Quote Graphic\",\n      \"channel\": \"Facebook\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Create a high-contrast, brand-style quote image featuring a mentor or industry partner (e.g., headshot with floating spheres background, bold minimalist overlay). Quote emphasizes why practical AI project experience and mentoring matter in landing your first tech job. Caption reinforces access: 'You don’t need to pay for skills or wait for luck—gain real experience, build a portfolio, and connect to hiring managers—apply now for our free summer program.'\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1200x630px (16:9), JPG or PNG, brand fonts/colors, <20% text on image\",\n        \"caption_limit\": \"Up to 150 words, CTA/link in first 2 sentences\",\n        \"visual_style\": \"Modern, progressive, professional; high contrast; floating spheres, wave lines, minimal background\"\n      },\n      \"key_message_focus\": \"‘Mentors open doors—our program gives you real skills, real advice, and real routes into AI careers. Start for free—apply today!’\"\n    }\n  ]\n}"
+        }
+      },
+      {
+        "json": {
+          "output": "{\n  \"ProductionPlan\": [\n    {\n      \"asset_name\": \"LinkedIn Text Post: Launch Your AI Career—Zero Tuition, Direct to Hire\",\n      \"channel\": \"LinkedIn\",\n      \"asset_type\": \"Text-only Post\",\n      \"description\": \"Craft a solution-oriented, professional LinkedIn text post targeting unemployed or recently graduated STEM students. Open with a bold insight about the difficulty of landing your first tech job in today's market. Present the Free Summer AI Upskilling Program as the answer—emphasize the 8-week, 100% tuition-free curriculum, learning employer-critical tools (n8n, Zapier, LangChain, LangGraph) and the unique direct-to-hire pathway. Use line breaks, concise paragraphs, and end with a prominent CTA ('Apply now—limited seats for the truly committed!'). Ensure compliance by avoiding any job guarantee language but strongly signal career advancement. Tailor copy to be inspiring, authoritative, and sharply focused on conversion.\",\n      \"technical_specs\": {\n        \"character_limit\": \"3,000 characters\",\n        \"tone\": \"Professional, expert, inspiring, result-oriented\",\n        \"format\": \"LinkedIn Text Post\",\n        \"structure\": [\n          \"Compelling hook (first 2 lines, before 'See more')\",\n          \"Short paragraphs with line breaks\",\n          \"Story-driven context and authoritative statements\",\n          \"Clear takeaway and CTA at end\",\n          \"Minimal emoji use (for formatting only)\"\n        ],\n        \"posting_days\": [\"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\"],\n        \"posting_times\": [\"9 AM - 11 AM EST\", \"2 PM - 4 PM EST\"]\n      },\n      \"key_message_focus\": \"Break into tech with real AI skills and a direct hiring pathway—Apply for your tuition-free seat now!\"\n    },\n    {\n      \"asset_name\": \"LinkedIn Image + Text Post: Mentor-Driven AI Upskilling—Applications Open\",\n      \"channel\": \"LinkedIn\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Design a high-contrast, professional image (recommended: 1200x627px or 1080x1080px) featuring a program mentor or instructor in action—mentoring, collaborating, or coding. Overlay a quote that spotlights the hands-on, real-world benefits of the program (e.g., 'Experience AI, don’t just learn it. Get mentored by industry engineers and build portfolio-grade projects—tuition-free.'). Caption should reinforce mentorship, project-based learning, and the make-or-break value of industry tools, closing with a bold CTA: 'Apply today to secure your spot in our direct-to-hire program—zero tuition, real outcomes.' Tone is authoritative and inspiring, primed for high-intent applications.\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1200x627px (horizontal) or 1080x1080px (square)\",\n        \"file_format\": \"JPG or PNG\",\n        \"text_overlay\": \"Short quote or statement (max ~12 words) in brand fonts (Quicksand/Poppins), high-contrast white on black/neutral background, include subtle brand sphere/wave motif\",\n        \"caption_limit\": \"3,000 characters\",\n        \"tone\": \"Professional, expert, results-focused, inspiring\",\n        \"posting_days\": [\"Monday\", \"Wednesday\", \"Thursday\"],\n        \"posting_times\": [\"9 AM - 11 AM EST\", \"2 PM - 4 PM EST\"]\n      },\n      \"key_message_focus\": \"Experience the difference: industry mentorship, hands-on AI projects, and a pathway to hire—all tuition-free. Apply now!\"\n    },\n    {\n      \"asset_name\": \"LinkedIn Image + Text Post: Learn, Build, Get Hired—Your AI Career Starts Here\",\n      \"channel\": \"LinkedIn\",\n      \"asset_type\": \"Single Image + Text\",\n      \"description\": \"Create a branded, minimalist infographic or collage image (single graphic that visually reflects the 'Learn, Build, Get Hired' journey with steps or key tools—n8n, Zapier, LangChain, LangGraph). Use floating spheres and wave lines for visual identity; stick to dark backgrounds with high-contrast brand colors. Caption expands on the 3-step journey, addresses barriers for unemployed STEM grads (no tuition, real portfolio projects, and an employer-connected pipeline), and finishes with a direct CTA—'Applications for our tuition-free AI upskilling cohort are nearly full. Don’t miss your chance—apply now!'\",\n      \"technical_specs\": {\n        \"image_dimensions\": \"1200x627px (horizontal) or 1080x1080px (square)\",\n        \"file_format\": \"JPG or PNG\",\n        \"visual_elements\": \"Brand colors (#000000, #FFFFFF, #2B2B2B, #333333), Quicksand/Poppins fonts, floating spheres, wave lines, minimalist design\",\n        \"caption_limit\": \"3,000 characters\",\n        \"tone\": \"Professional, structured, motivational\",\n        \"posting_days\": [\"Tuesday\", \"Thursday\"],\n        \"posting_times\": [\"9 AM - 11 AM EST\", \"2 PM - 4 PM EST\"]\n      },\n      \"key_message_focus\": \"Transform your career—learn the tools, build your portfolio, and access real hiring opportunities with zero tuition. Apply today before seats fill up!\"\n    }\n  ]\n}"
+        }
+      }
+    ],
+    "Register": [
+      {
+        "json": {
+          "headers": {
+            "host": "tmtb-dev.app.n8n.cloud",
+            "user-agent": "PostmanRuntime/7.45.0",
+            "content-length": "536",
+            "accept": "*/*",
+            "accept-encoding": "gzip, br",
+            "cache-control": "no-cache",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "109.227.120.105",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "UA",
+            "cf-ray": "97953c7f64f2c12e-WAW",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "postman-token": "9a997bbc-85f4-4517-a515-114a964b3671",
+            "x-forwarded-for": "109.227.120.105, 172.64.198.19",
+            "x-forwarded-host": "tmtb-dev.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-89-8567ddc79c-54xpm",
+            "x-is-trusted": "yes",
+            "x-real-ip": "109.227.120.105"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "brand_context_uri": "https://mindtech.studio",
+            "product_context": "Launch unpaid AI summer program for unemployed students to educate them with AI, n8n, Zapier, LangChain, LangGraph and hire",
+            "assets_gdrive_uri": "https://drive.google.com/drive/folders/1MaVXAS5ZCdIojTgJJwxPCpV-ilbkMYQt",
+            "guidelines_gdrive_uri": "https://drive.google.com/drive/folders/1yZ8exoREhs6ocdcuZ6EgFCOkwA9gRoM8?usp=sharing",
+            "inspiration_gdrive_uri": "https://drive.google.com/drive/folders/1SFgMDtYTp_MnNecnMvm0v67W4k20NrvN?usp=sharing"
+          },
+          "webhookUrl": "https://tmtb-dev.app.n8n.cloud/webhook-test/dk-register",
+          "executionMode": "test"
+        }
+      }
+    ],
+    "Message a model2": [
+      {
+        "json": {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "This production plan outlines a series of social media posts designed to promote a tuition-free, 8-week AI upskilling program with a direct-to-hire pathway. The content focuses on empowering unemployed STEM graduates by highlighting mentorship, real-world projects, and practical AI tools. Each post is tailored to specific platforms (Instagram, TikTok, Facebook, LinkedIn), utilizing compelling visuals, strong CTAs, and optimized hashtags for maximum reach and engagement.\n\n**Instagram:**\n- Posts showcase before-and-after transformations, minimalist design, and mentor-focused imagery to appeal to visually-driven youth.\n- Strong messaging emphasizes the unique, cost-free benefits and the program's potential for career transformation.\n\n**TikTok:**\n- The emphasis is on quick, thumb-stopping visuals paired with direct language to entice young job seekers.\n- Text-only and image posts focus on job market challenges and the program's solutions.\n\n**Facebook:**\n- Infographics and text-only posts engage users with informative content about program steps and benefits.\n- Encouraging shares and community engagement to expand reach.\n\n**LinkedIn:**\n- Posts are professional and focus on the intricacies of the job market, offering the program as a solution.\n- Content highlights career advancement without cost, reinforced by mentor quotes and visual representations of the structured learning journey.\n\nOverall, the campaign aims to convert attention into applications by driving urgency and highlighting the uniqueness of this opportunity to gain industry-relevant skills and mentorship without tuition costs.",
+            "refusal": null,
+            "annotations": []
+          },
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Mock Data Synthesizer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "Mock Data Synthesizer",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strategic Brief": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Content Management Reseach": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Media Planning": {
+      "main": [
+        [
+          {
+            "node": "go1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mock Data Synthesizer": {
+      "main": [
+        []
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "Production Plan",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Production Plan": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Storage",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows in Supabase": {
+      "ai_tool": [
+        [
+          {
+            "node": "Strategic Brief",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Media Planning",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Production Plan",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Data Context Validation",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ok": {
+      "main": [
+        [
+          {
+            "node": "Content Management Reseach",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.5 flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier1",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Media Planning",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Storage": {
+      "ai_tool": [
+        [
+          {
+            "node": "Strategic Brief",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Media Planning",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Production Plan",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Content Management Reseach",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Data Context Validation",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "go",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "go": {
+      "main": [
+        [
+          {
+            "node": "Strategic Brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON1": {
+      "main": [
+        [
+          {
+            "node": "generate ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "Content Management Reseach",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON3": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gpt-4.1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Strategic Brief",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Production Plan",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Content Management Reseach",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Data Context Validation",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Production Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generate ID": {
+      "main": [
+        [
+          {
+            "node": "create production plan table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON2": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Insert rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register": {
+      "main": [
+        [
+          {
+            "node": "inspiration1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "assets1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "guidelines1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Init DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "on inspiration": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "on guidelines": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "on assets": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Summarization Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "brand context1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "brand context1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarization Chain1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate3": {
+      "main": [
+        [
+          {
+            "node": "brand summary1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "brand summary1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.5 flash1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarization Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader1": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter1": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader1",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "asset1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Data Context Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI2": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze asset1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "asset1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "inspiration1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "assets1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "guidelines1": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields4": {
+      "main": [
+        [
+          {
+            "node": "Data Context Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere1": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Supabase Vector Storage",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier1": {
+      "main": [
+        [
+          {
+            "node": "Send a chat action",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a chat action": {
+      "main": [
+        [
+          {
+            "node": "Call Dima_Content Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Context Validation": {
+      "main": [
+        [
+          {
+            "node": "ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Production Plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Form": {
+      "main": [
+        [
+          {
+            "node": "Data Context Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Analyze asset1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Content Management Reseach",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create production plan table": {
+      "main": [
+        [
+          {
+            "node": "Media Planning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "go1": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill Data": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "guidelines1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "assets1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "inspiration1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Init DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Message a model2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "379ff31c-9b5f-4071-bb0d-7a86de271b9f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fdc0a8b174ebabc4a76fd036ccd5791954c5e983e08214a09ca63dccb4a73374"
+  },
+  "id": "O9KB4eCnBqdXALle",
+  "tags": []
+}

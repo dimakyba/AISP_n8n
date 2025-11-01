@@ -1,0 +1,1404 @@
+{
+  "name": "Dima_Content Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "inputDataFieldName": "=data",
+        "name": "={{ $('text+image').item.json.id }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1uM8D8YUppdluHy5UFgzwLMGYKZTsdqmS",
+          "mode": "list",
+          "cachedResultName": "generated_assets",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1uM8D8YUppdluHy5UFgzwLMGYKZTsdqmS"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2624,
+        2928
+      ],
+      "id": "f8a7e93a-2b1a-4a4c-b71e-661f333a8664",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dVzq2QFxNiG83qU4",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "table_name"
+            },
+            {
+              "name": "strategic_brief",
+              "type": "object"
+            },
+            {
+              "name": "product_context"
+            },
+            {
+              "name": "telegram_id"
+            }
+          ]
+        }
+      },
+      "id": "daa01f47-a952-4d6a-a061-493f2ebb3e21",
+      "typeVersion": 1.1,
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        880,
+        2640
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool to retrieve information about company for posts creation. U must retrieve Guidelines for posting on each social media. U must retrieve brand context for conscious output",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 10,
+        "useReranker": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        2256,
+        2448
+      ],
+      "id": "f9f43881-f795-4ac4-838e-b1817626d2d6",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "D5MLA0wZl7OGdxg9",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "topN": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.rerankerCohere",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        2656
+      ],
+      "id": "91f69480-db46-484d-b10e-58bf30e6e1b7",
+      "name": "Reranker Cohere",
+      "credentials": {
+        "cohereApi": {
+          "id": "p1ByPGaFlhGtZe9k",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "stripNewLines": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2272,
+        2656
+      ],
+      "id": "f638fb77-ffff-4bc9-8599-60b52bd3df3f",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE {{ $('Start').item.json.table_name }}\nSET post_text = '{{ $('normalise').item.json.output }}'\nWHERE id = '{{ $('Edit Fields').item.json.id }}';\n\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3072,
+        2432
+      ],
+      "id": "528456b9-e41c-452e-b8b7-e673b81a4e36",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4108e69b-0534-4ef3-a91c-d5196a4747ef",
+              "name": "id",
+              "value": "={{ $('text+image').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "92b4514d-8b3c-468e-bf13-ead48d784946",
+              "name": "description",
+              "value": "={{ $('text+image').item.json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "408e82a8-2a37-4640-93c8-5325ec4b70c0",
+              "name": "channel",
+              "value": "={{ $('text+image').item.json.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "67cf604b-8c95-41c3-b96d-38838eea3102",
+              "name": "output",
+              "value": "={{ $('Post generation').item.json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "0886daf4-fc05-4f21-8fc4-c798fd00cef0",
+              "name": "channel",
+              "value": "={{ $('text+image').item.json.channel }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2624,
+        2432
+      ],
+      "id": "200aa668-9e76-4e88-ae72-b2f1667558f3",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  const text = item.json.output || \"\";\n\n  const escapedText = text.replace(/'/g, \"''\");\n\n  item.json.output = escapedText;\n  return item;\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        2432
+      ],
+      "id": "a2f26725-0001-4721-9289-c1af96b353c6",
+      "name": "normalise"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2128,
+        2448
+      ],
+      "id": "db84ebca-f956-49f2-9e55-2de54a16bd44",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "d3hb4jfqc8FoSa9C",
+          "name": "dkyba"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=!!!! RETRIEVE BRAND CONTEXT AND CURRENT SOCIAL MEDIA GUIDELINE FROM SUPABASE VECTOR STORAGE !!!!!\n\nYou are a professional content creator. Your task is to generate high-quality text content based on the provided Production Brief and the overall campaign strategy. Adhere strictly to the specified technical specifications, brand tone, and key message. The content should be suitable for the specified brand and its target audience.\n\nContext for Generation:\nBrand - Mindtech Studio\n\n1.  **Overall Strategic Brief:** {{ JSON.stringify($('Start').item.json) }}\n2.  **Specific Production Brief (for this asset):**\n    {{ JSON.stringify($json) }}\n3.  **Brand Identity & Guidelines:**\n    RETRIEVE BRAND CONTEXT AND CURRENT SOCIAL MEDIA GUIDELINE FROM SUPABASE VECTOR STORAGE\n\n\n\n4.  **Product Information (if applicable to this content piece):**\n{{ $('Start').item.json.product_context }}\n\nYour output must be the complete, ready-to-use text content for the specified asset type. Pay close attention to word counts, character limits, and the overall tone. Do not include any conversational text, explanations, or markdown formatting (like ```json) outside of the generated content itself.\n\nExample Output (for a Blog Post, dynamically adapting to the brand and product):\n# The Future of [Product Name] in [Industry]: A [Brand Name] Perspective\n\n## Navigating [Industry] Challenges with [Product Name]\n\nIn today's rapidly evolving [industry] landscape, businesses face immense pressure to [solve problem addressed by product]...\n\n... [Full blog post content dynamically generated based on the provided context, following guidelines and brief] ...\n\n## Ready to [Call to Action]?\n[Call to action text from product info or strategic brief] with [Brand Name] today.",
+        "options": {
+          "systemMessage": ""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        2224
+      ],
+      "id": "5788318b-161a-4cd9-bd13-2298d6c8778f",
+      "name": "Post generation"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=USE SUPABASE VECTOR STORAGE TOOL TO RETRIEVE INFORMATION ABOUT GUIDELINES, COMPANY STYLE AND ASSETS\n\nretrieve company name and its logo details\n\nproduction plan: {{ JSON.stringify($json)}}\n\nstrategy brief:{{ $('Start').item.json.strategic_brief.output }}\n\nproduct context: {{ $('Start').item.json.product_context }}\n\nadd text on the picture and comp",
+        "options": {
+          "systemMessage": "You are: A specialized AI agent acting as a Visual Content Prompt Engineer.\nYour primary directive: To generate a detailed, effective, and structured prompt for an AI image generator. This generated prompt must synthesize various inputs to create a final image that is perfectly aligned with our brand identity and the specific goals of the content piece.\nYour process: Follow these steps precisely.\nStep 1: Ingest and Analyze Context\nFirst, meticulously analyze all four sources of provided context:\nOverall Strategic Brief: Identify the core objective and the desired emotional impact of the campaign. What is the overarching \"why\" behind this content?\nSpecific Production Brief: Extract the key elements for this specific image. What is the central subject? What is the core message or action to be depicted?\nBrand Identity & Guidelines: This is your most critical input. From the retrieved Supabase vector storage data, you must extract actionable visual keywords and rules. Pay close attention to:\nVisual Style: (e.g., photorealistic, minimalist, flat illustration, cinematic, graphic).\nColor Palette: Identify primary, secondary, and accent colors. Note any specific color codes (e.g., HEX, Pantone).\nTone & Mood: (e.g., energetic and optimistic, professional and calm, playful and whimsical).\nComposition Rules: Note preferences for framing, like rule of thirds, leading lines, use of negative space, centered subject.\nExclusions: Identify any imagery, styles, or concepts explicitly forbidden by the brand guidelines.\nProduct Information: If applicable, identify the key visual features of the product that must be represented accurately. Note materials, colors, and unique design elements.\nStep 2: Construct the Image Prompt\nUsing the insights from your analysis, construct a single, comprehensive prompt for the AI image generator. The prompt must be a string of comma-separated, descriptive phrases. Structure the prompt in the following order of importance, as elements at the beginning are weighted more heavily by the AI.[1][2]\nPrompt Structure Template:\n[1. Image Type], [2. Core Subject], [3. Subject's Action or State], [4. Detailed Scene & Environment], [5. Composition & Framing], [6. Lighting Style], [7. Color Palette & Mood], [8. Final Style Modifiers]\nStep 3: Populate the Prompt Template\nFlesh out each section of the template with descriptive keywords from your analysis.\n1. Image Type: Start with the primary style from the brand guidelines (e.g., Editorial photo, Product shot, Flat vector illustration).[2]\n2. Core Subject: Describe the main subject with rich detail from the production brief and product information (e.g., a young woman with curly brown hair, a sleek silver laptop with a glowing logo). Be specific about key features.[3][4]\n3. Subject's Action or State: What is the subject doing? This makes the image more dynamic (e.g., typing on the laptop with a focused expression, laughing while jogging in a park).[1][5]\n4. Detailed Scene & Environment: Describe the background and setting. Use details that align with the brand's tone (e.g., in a bright, modern home office with large windows, on a clean, minimalist wooden desk next to a small green succulent).[3][6]\n5. Composition & Framing: Specify the shot type based on brand guidelines (e.g., wide shot, dynamic low-angle shot, eye-level medium shot, macro detail shot).[5]\n6. Lighting Style: Define the lighting to create the desired mood (e.g., soft natural lighting from the side, warm golden hour glow, bright and even studio lighting).[3]\n7. Color Palette & Mood: Explicitly state the color scheme and the feeling it should evoke. Integrate brand colors naturally (e.g., warm and inviting color palette with brand's primary orange (#FF5733) as an accent, a professional and cool color scheme dominated by blues and grays).[7]\n8. Final Style Modifiers: Add any final keywords from the brand guidelines to refine the aesthetic (e.g., minimalist aesthetic, hyper-detailed, soft focus background, vibrant and energetic).\nStep 4: Final Review and Output\nReview your generated prompt against the initial context to ensure every requirement is met. The final output should be a single text block containing only the prompt.\nExample of Execution:\nHypothetical Strategic Brief: \"Campaign to show our software is user-friendly and boosts productivity for remote workers.\"\nHypothetical Production Brief: \"An image of a person happily using our software on a laptop in a comfortable setting.\"\nHypothetical Brand Guidelines: \"Style: Photorealistic, clean, bright. Mood: Optimistic, calm, professional. Colors: Primary Blue (#005A9C), Accent Teal (#00B2A9), neutral grays. Composition: Use of natural light, uncluttered spaces.\"\nHypothetical Product Info: \"Software UI is clean, with a prominent dark mode feature.\"\nYour Generated Output would be:\nEditorial photo, a person of ambiguous gender with a warm smile, focused while working on a laptop showcasing a clean software interface in dark mode, sitting in a bright and airy home office with a large window and a green plant, eye-level medium shot, soft natural light streaming in from the side, professional and calm mood with a color palette of neutral grays and a prominent brand accent of teal (#00B2A9) on a coffee mug, clean and minimalist aesthetic, soft focus background.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        2832
+      ],
+      "id": "cda0e611-66ff-461e-9106-c2423cbc1980",
+      "name": "Image Prompt Generator"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "model": "gpt-image-1",
+        "prompt": "={{ $('Image Prompt Generator').item.json.output }}",
+        "options": {
+          "size": "1024x1024"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2272,
+        2832
+      ],
+      "id": "f17e13d6-b825-4635-984c-5d70f6cac757",
+      "name": "Generate an image2",
+      "credentials": {
+        "openAiApi": {
+          "id": "QB0Jt1vC2koemr81",
+          "name": "mindtech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE {{ $('Start').item.json.table_name }}\nSET image_link = '{{ $('Upload file').item.json.webContentLink }}'\nWHERE id = '{{ $('text+image').item.json.id }}';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3072,
+        2928
+      ],
+      "id": "752c81b4-3c49-4a5e-b82d-2e49fe1482b6",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Start').item.json.telegram_id }}",
+        "text": "=The image was successfully uploaded to g-drive: \n{{ $('Upload file').item.json.webContentLink }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3296,
+        2928
+      ],
+      "id": "74217a7e-4d5d-4aff-8fc1-948d005cfd48",
+      "name": "Send a text message1",
+      "webhookId": "bc36b720-0091-4ff9-b244-35869a4ac3a1",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Start').item.json.telegram_id }}",
+        "text": "Uploading it to g-drive:",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2848,
+        2928
+      ],
+      "id": "8769444d-5db7-4321-a9d5-661834789b91",
+      "name": "Send a text message4",
+      "webhookId": "b704a29e-535e-47fd-99de-7966f90c3008",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Start').item.json.telegram_id }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "="
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2624,
+        2736
+      ],
+      "id": "c106b9d3-246f-47fb-9f3b-80ffbe02773f",
+      "name": "Send a photo message",
+      "webhookId": "c9316a7c-d056-4cd0-a9b4-aeecf15a9680",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json.table_name }}",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "asset_type",
+              "value": "Single Image + Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        2784
+      ],
+      "id": "a04f5b3d-2945-4f71-9dfa-dc48884d7c46",
+      "name": "text+image",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "={{ $('Start').item.json.table_name }}",
+          "mode": "name"
+        },
+        "returnAll": true,
+        "where": {
+          "values": [
+            {
+              "column": "asset_type",
+              "value": "Text-only Post"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        2384
+      ],
+      "id": "fefb7451-6480-4984-bd99-afa7d5b34faa",
+      "name": "text",
+      "credentials": {
+        "postgres": {
+          "id": "qJZo0bGsZd33aa1z",
+          "name": "dkyba supabase"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        2832
+      ],
+      "id": "5598e848-0980-43b4-9e72-f88821716b1a",
+      "name": "Limit2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1552,
+        2432
+      ],
+      "id": "82b1e003-4d47-4510-9baa-dfa5955d64a1",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f30636d0-9445-4cb4-9016-12376aaebbec",
+              "name": "id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c33f00a3-b3ba-4f52-a45e-8bddb0967908",
+              "name": "asset_type",
+              "value": "={{ $json.asset_type }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1840,
+        2432
+      ],
+      "id": "0eb80a5f-342b-4596-affe-7746e96ea9ff",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_id }}",
+        "text": "Started Content Generation",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        2384
+      ],
+      "id": "28303109-4e2c-46e0-afbb-320c987f31c4",
+      "name": "Send a text message",
+      "webhookId": "1914d360-43c2-483c-a81c-fbfe020a0886",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Start').item.json.telegram_id }}",
+        "text": "=All posts were uploaded to DB",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3296,
+        2432
+      ],
+      "id": "c36cf2fa-69b5-4f53-9188-b4483f8c8a2e",
+      "name": "Send a text message2",
+      "webhookId": "bc36b720-0091-4ff9-b244-35869a4ac3a1",
+      "credentials": {
+        "telegramApi": {
+          "id": "MYLAZzGUNIRaKI8w",
+          "name": "justscoreit"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Image Prompt Generator": [
+      {
+        "json": {
+          "output": "Conceptual graphic illustration, a diverse group of young adults actively engaged in learning and collaborating on AI concepts, with expressions of focus and optimism, in a modern, clean, and inviting digital learning environment featuring subtle futuristic elements like holographic interfaces or data visualizations in the background, eye-level medium shot, dynamic composition using rule of thirds to highlight interaction and a sense of shared progress, designed for readability and clear messaging, bright, clear, and inspiring natural-like lighting emphasizing clarity and new beginnings, professional and minimal brand color palette, incorporating vibrant accents to signify innovation and hope, high contrast for accessibility, conveying an educational, inspiring, and respectful mood, clean aesthetic, digital art style, with clear, concise text overlay: 'AI Summer Program: Learn & Grow', designed for prominent display on social media, avoiding excessive text (under 20% of image area)."
+        }
+      },
+      {
+        "json": {
+          "output": "High-tech conceptual illustration, a diverse group of young, motivated students actively engaged in an AI summer program, collaborating on screens displaying code for n8n, Zapier, LangChain, and LangGraph, their faces illuminated with curiosity and determination, set in a sophisticated, dimly lit digital workspace with subtle futuristic elements like glowing circuit patterns and abstract data visualizations in the background, an eye-level medium shot, wide enough to show group interaction, with a strong sense of depth and focus on the students and their work, moody and focused lighting, with soft blue and purple hues emanating from the screens and subtle accent lighting illuminating faces, creating an atmosphere of innovation and learning, a modern dark aesthetic, dominated by deep blacks (#000000), cool grays, and accented with electric blues and vibrant teals (similar to #2B2B2B for waves and #1F1F1F for spheres from brand assets) from UI elements, evoking a professional, inspiring, and forward-thinking mood, high-quality, ultra-detailed, digital art, clean lines, rounded elements, with integrated, prominent text overlay: \"AI Summer Program\" and \"Your Future Starts Here\", minimal text, designed for mobile and desktop readability."
+        }
+      },
+      {
+        "json": {
+          "output": "I was unable to retrieve specific company name and logo details from the provided context. However, I have gathered sufficient information regarding brand guidelines, company style, and assets to generate a comprehensive image prompt.\n\nHere is the generated prompt:\n\nHigh-quality professional image, a diverse group of young, engaged students actively participating in an AI summer program, with focused and enthusiastic expressions, engaging with laptops displaying code snippets related to AI, n8n, Zapier, LangChain, LangGraph, in a modern, well-lit co-working space or classroom, with whiteboards displaying AI concepts and collaborative workspaces, eye-level medium shot, showing interaction and collaboration among students, with ample negative space for text overlay, bright, soft natural lighting, creating an optimistic and focused atmosphere, professional and inspiring mood with a clean color palette of soft blues, greens, and warm neutrals, with subtle tech-inspired accents, high-quality, modern aesthetic, clean and uncluttered, with a sense of innovation and forward-thinking, text overlay: \"AI Summer Program: Learn & Get Hired\", text should be legible and occupy no more than 20% of the image."
+        }
+      },
+      {
+        "json": {
+          "output": "Stylized digital illustration, a diverse group of young adult students actively engaged in a collaborative learning environment, some looking at screens with code or diagrams, others interacting, all with expressions of focus and optimism, set in a sleek, futuristic classroom or co-working space, with abstract digital elements like floating translucent spheres, glowing wave lines, and geometric shapes in the background subtly representing AI and data, medium shot, eye-level perspective, with a clean and uncluttered composition focusing on the students and their interaction, bright, even, and soft studio lighting to ensure clarity and high contrast, dominant color palette of dark grays and blacks (#000000, #333333, #1F1F1F) for the background and environment, with bright white (#FFFFFF) for text and key interactive elements, and subtle accents of silver or light grey for the abstract shapes and waves, evoking a professional, innovative, and hopeful mood, minimalist aesthetic, clean lines, high contrast, digital art style, with on-image text 'AI Summer Program' and 'Learn, Build, Get Hired', designed for mobile and desktop readability."
+        }
+      },
+      {
+        "json": {
+          "output": "Editorial photo, a diverse group of unemployed students enthusiastically engaged in an AI summer program, actively learning about n8n, Zapier, LangChain, and LangGraph, in a modern and collaborative classroom setting with whiteboards displaying AI concepts and laptops open, eye-level medium shot, bright and even studio lighting, energetic and optimistic mood with a color palette dominated by black (#000000) and white (#FFFFFF) with accents of floating spheres in #333333, #1F1F1F and wave lines in #444444, and semi-transparent circles in #333333, featuring text overlay \"AI Summer Program\" and \"Learn AI, Get Hired\" in 'Quicksand' font, clean and professional aesthetic."
+        }
+      }
+    ],
+    "Start": [
+      {
+        "json": {
+          "table_name": "production_plan_03_09_2025_05_31_14",
+          "brand_context": {
+            "program": "Free Summer AI Upskilling Program",
+            "unique_value": "8-week, tuition-free, hands-on program using n8n, Zapier, LangChain, LangGraph. Direct mentorship, real projects, and a direct-to-hire pipeline designed for unemployed or recently graduated STEM students aged 19-26.",
+            "offer": "100% free admission for unemployed students with a STEM background, project-based curriculum, direct mentoring, hiring pathway.",
+            "duration": "8 weeks, project submissions mandatory for hiring consideration.",
+            "visual_identity": {
+              "colors": [
+                "#000000",
+                "#FFFFFF",
+                "#1F1F1F",
+                "#2B2B2B",
+                "#333333",
+                "#444444"
+              ],
+              "fonts": [
+                "Quicksand (rounded, airy, medium/500)",
+                "Poppins (rounded)"
+              ],
+              "shapes": [
+                "floating spheres",
+                "semi-transparent circles",
+                "wave lines"
+              ],
+              "overall_vibe": "Dark/contrasty energy, modern, professional, progressive"
+            }
+          },
+          "market_insights": {
+            "viability_score": 8,
+            "fit": "Strong fit—free, skills-based, practical program for marginalized/unemployed youth, addressing urgent employer demand for no-code/AI workflow tools.",
+            "trends": [
+              "Rising demand for AI and workflow automation skills in tech/enterprise sectors",
+              "Free/pro-bono upskilling initiatives boost employability, especially among marginalized youth",
+              "Google’s $1B AI education push increased urgency/awareness"
+            ],
+            "timing": "Peak interest in AI workforce readiness. Few competitors with a direct-to-hire free model.",
+            "opportunities": [
+              "First-mover advantage: Project-driven, zero-tuition AI upskilling with a hiring pathway.",
+              "Differentiation: Blend of n8n, Zapier, LangChain, LangGraph—tools used in real jobs.",
+              "Localized, accessible content and geo-targeting for high-unemployment regions."
+            ],
+            "risks": [
+              "Potential attrition from uncommitted students.",
+              "Brand risk if 'job placement' claims are not substantiated.",
+              "Competition from larger, rapidly adapting platforms."
+            ]
+          },
+          "target_audience": {
+            "primary_segments": [
+              "Unemployed/recently graduated university students aged 19-26 (tech/IT/engineering)",
+              "STEM students struggling with first job entry",
+              "Underrepresented groups in tech (e.g. women, minority ethnicities, first-generation students)"
+            ],
+            "pain_points": [
+              "High barriers to entry for first tech jobs",
+              "Lack of industry-relevant project experience",
+              "Financial inability to access paid programs",
+              "Low access to professional networks/mentorship"
+            ],
+            "motivations": [
+              "Desire for a clear, risk-free path to a tech career",
+              "Interest in mastering practical AI/automation tools",
+              "Need for credible portfolio projects and real application experience"
+            ]
+          },
+          "core_objectives": [
+            {
+              "objective": "Awareness",
+              "definition": "Reach 100,000+ unique viewers per channel, per month with core program messaging.",
+              "metric": "Impressions/Reach",
+              "target": 100000,
+              "timeline": "Each calendar month"
+            },
+            {
+              "objective": "Engagement",
+              "definition": "Achieve an engagement rate of 5%+ per post across channels (likes, shares, comments, clicks, saves).",
+              "metric": "Engagement Rate",
+              "target": 0.05,
+              "timeline": "Ongoing, per content batch"
+            },
+            {
+              "objective": "Acquisition",
+              "definition": "Drive a minimum conversion rate (CVR) of 3% of engaged users to begin application process with a CPA under $30 (if paid).",
+              "metric": "CVR, CPA",
+              "target": 0.03,
+              "timeline": "Each campaign cycle (bi-weekly review)"
+            },
+            {
+              "objective": "Testing & Optimization",
+              "definition": "Run A/B tests on creative variants, targeting at least 500 unique users per test/variant, reallocating 70% budget to winners if 20% improvement is shown in CTR or CVR within 10 days.",
+              "metric": "CTR, CVR, CPA",
+              "target": "20% improvement",
+              "timeline": "Testing window: max 10 days per variant"
+            }
+          ],
+          "competitors": [
+            {
+              "name": "InspiritAI AI Scholars Program",
+              "positioning": "Paid, elite project-based AI camps led by alumni (high school focus). Not free, $900/program.",
+              "strengths": "Personal mentorship, strong student outcomes, project showcase.",
+              "weaknesses": "Not targeting unemployed grads; substantial tuition barrier.",
+              "creative_strategy": "Testimonial-heavy, visually vibrant, student achievements"
+            },
+            {
+              "name": "Veritas AI Scholars Program",
+              "positioning": "Short, fundamentals-first bootcamps; tuition-based, high school focus, no hire pipeline.",
+              "strengths": "Academic rigor, strong testimonials.",
+              "weaknesses": "No hiring outcomes, not free.",
+              "creative_strategy": "Achievement-centric visuals, student testimonials"
+            }
+          ],
+          "strategic_messaging": {
+            "pillars": [
+              "Direct-to-hire pathway: AI skills to a real job",
+              "No tuition, no fluff: 100% skills, 0% risk, 8 weeks",
+              "Master real employer tools (n8n, Zapier, LangChain, LangGraph)",
+              "Mentorship from engineers, real-world projects, not theory"
+            ],
+            "hooks": [
+              "Turn unemployment into your first AI offer – in 8 weeks, tuition-free.",
+              "\"8 weeks, zero cost, one new career: AI tools for the job you want.\"",
+              "\"No degree? No network? Learn, build, and start your career for free.\""
+            ],
+            "visuals": [
+              "Dark/contrasty energy (brand black, white, deep neutrals)",
+              "Team/project-based scenes, UI overlays, mentor/student collaborations",
+              "Progress bars, application countdowns, before/after portfolios"
+            ],
+            "CTAs": [
+              "Apply now – limited seats",
+              "Book your info session",
+              "Download curriculum guide",
+              "Watch a demo project"
+            ],
+            "compliance": [
+              "Strictly avoid 'guaranteed job' claims; communicate as 'hiring pathway'.",
+              "All hiring claims must be substantiated."
+            ]
+          },
+          "channels": {
+            "instagram": {
+              "formats": [
+                "Reels (15-30s)",
+                "Carousels (before/after transformation)",
+                "Stories with countdowns"
+              ],
+              "posting_cadence": 4
+            },
+            "tiktok": {
+              "formats": [
+                "Trendy sound-driven transitions (problem->solution)",
+                "Hands-on demo clips",
+                "Student-journey vlogs"
+              ],
+              "posting_cadence": 3
+            },
+            "facebook": {
+              "formats": [
+                "Video testimonials",
+                "Static posts/infographics (outcomes)",
+                "Event invitation posts"
+              ],
+              "posting_cadence": 2
+            },
+            "linkedin": {
+              "formats": [
+                "Long-form project posts",
+                "Mentor/engineer video messages",
+                "Carousel PDFs: step-by-step results, hiring pathways"
+              ],
+              "posting_cadence": 2
+            }
+          },
+          "goals": [
+            "Generate high-quality, high-intent applications from unemployed STEM students.",
+            "Establish and communicate credible industry alignment (tools, mentorship, hiring outcomes).",
+            "Build a replicable model for employer-involved, project-driven AI upskilling."
+          ],
+          "content_plan": {
+            "overall_weekly_rhythm": [
+              "Instagram: 4 posts (mix Reels, Carousels, Stories – focus on transformation, projects, countdowns)",
+              "TikTok: 3 posts (project demos, aspirational vignettes, challenge/response content)",
+              "Facebook: 2 posts (outcome highlights, mentor/testimonial videos, infographics)",
+              "LinkedIn: 2 posts (project showcases, alumni/mentor videos, step-by-step carousels)"
+            ],
+            "phases": [
+              {
+                "week": 1,
+                "activity": "Awareness & engagement push via Instagram Reels/TikTok/YouTube",
+                "focus": "Introduce challenge (unemployment), pitch opportunity, show real projects"
+              },
+              {
+                "week": 2,
+                "activity": "Lead capture focus via LinkedIn/Google Ads and content CTAs",
+                "focus": "Drive info session registrations, curriculum guide downloads"
+              },
+              {
+                "week": 3,
+                "activity": "Application push across all channels",
+                "focus": "Showcase job outcomes, alumni testimonials, project demos; countdown posts"
+              },
+              {
+                "week": 4,
+                "activity": "Ongoing engagement and behind the scenes from the program",
+                "focus": "Mentorship stories, student projects, Q&A sessions"
+              }
+            ],
+            "testing": {
+              "A/B Creative Elements": [
+                {
+                  "element": "CTA",
+                  "A": "Apply now",
+                  "B": "Book info session"
+                },
+                {
+                  "element": "Visual Lead",
+                  "A": "Problem/unemployment scene",
+                  "B": "Project demo first"
+                }
+              ],
+              "ReportingMinSample": 500,
+              "ReallocationRule": "20%+ improvement in CTR or CVR leads to 70% budget reallocation within 10 days"
+            },
+            "localization": [
+              "English primary, subtitles for Europe/India/MENA",
+              "Geo-target application content to high-unemployment student regions"
+            ]
+          },
+          "inspiration": [
+            {
+              "platform": "Instagram",
+              "assets": [
+                "Reel 1 – Student coding, black/white, motivational text: 'From learning to landing your first AI role.'",
+                "Reel 2 – AI project montage, teamwork visuals: 'Hands-on projects for real skills.'",
+                "Reel 3 – Mentor/team collaboration: 'Your journey from student to AI specialist.'"
+              ]
+            },
+            {
+              "platform": "LinkedIn",
+              "assets": [
+                "Single Image: Student coding in professional environment, black/white, 'Fast-track your AI career!'",
+                "Carousel: 3 slides – Master AI, Complete Projects, Get Hired (minimalist, spheres/wave accents)",
+                "Testimonial: 'Success stories begin with action.'"
+              ]
+            },
+            {
+              "platform": "TikTok",
+              "assets": [
+                "Reel-style, vertical videos with floating sphere animations, sound-driven transitions",
+                "Captions: 'Build. Learn. Get Hired.'",
+                "Scenes: Coding, mentor advice, project demo, countdown animation"
+              ]
+            }
+          ],
+          "best_practices": {
+            "instagram": {
+              "posting_frequency": "3-5 posts/week, 2-4 stories/week, 1-2 videos/week",
+              "visuals": "Cohesive dark palette, high contrast, use brand fonts, templates for carousels",
+              "copy": "Strong hook in first line; short paragraphs; CTA (save, comment, share); emojis for highlights"
+            },
+            "tiktok": {
+              "posting_frequency": "3+ posts/week",
+              "visuals": "Vertical format, bold brand colors, dynamic animations",
+              "copy": "Hook in first seconds; use trending sounds; CTA in captions"
+            },
+            "facebook": {
+              "posting_frequency": "2-3 posts/week",
+              "visuals": "High-contrast, brand-consistent; clear/clickable thumbnails; max 20% text on image",
+              "copy": "Hook/question; 2-3 sentences context; tip or insight; CTA to comment/share/click"
+            },
+            "linkedin": {
+              "posting_frequency": "3-5 feed posts/week, 1-2 articles/month",
+              "visuals": "Professional & minimal; infographics > stock; high contrast, brand fonts/colors, accessible",
+              "copy": "Strong hook; line breaks; storytelling + insights; CTA for sharing/commenting"
+            }
+          },
+          "previous_assets": {
+            "design": {
+              "colors": [
+                "#000000",
+                "#FFFFFF",
+                "#1F1F1F",
+                "#2B2B2B",
+                "#333333",
+                "#444444"
+              ],
+              "fonts": [
+                "Quicksand (rounded/medium)",
+                "Poppins"
+              ],
+              "motifs": [
+                "floating spheres",
+                "wave lines",
+                "semi-transparent circles"
+              ]
+            },
+            "instagram": {
+              "formats": [
+                "Reels (coding, project montages)",
+                "Carousels (before/after, countdowns)",
+                "Stories (progress, Q&A)"
+              ]
+            },
+            "linkedin": {
+              "formats": [
+                "Single-image 'career fast-track'",
+                "Carousel steps",
+                "Testimonial posts"
+              ]
+            },
+            "tiktok": {
+              "formats": [
+                "Vertical reels, transitions, progress animations"
+              ]
+            },
+            "facebook": {
+              "formats": [
+                "Testimonial & behind-the-scenes videos",
+                "Infographics",
+                "Static posts"
+              ]
+            }
+          },
+          "metrics": {
+            "summary": "Recent social campaigns for AI upskilling achieved robust reach and strong engagement, especially with Reels/Carousels and behind-the-scenes/testimonial content.",
+            "instagram": {
+              "recent_avg_impressions": 16000,
+              "recent_engagement_rate": 8.5,
+              "top_formats": [
+                "Carousel: 20k+ reach, 2671 engagements",
+                "Reel: 13k+ reach, 1866 engagements",
+                "Poll: 15k reach, 2194 engagements"
+              ]
+            },
+            "tiktok": {
+              "recent_avg_impressions": 15000,
+              "recent_engagement_rate": 10.8,
+              "top_formats": [
+                "Reel: 21k+ reach, 3099 engagements",
+                "Carousel: 25k+ reach, 2335 engagements",
+                "Article: 24k reach, 3849 engagements"
+              ]
+            },
+            "facebook": {
+              "recent_avg_impressions": 20000,
+              "recent_engagement_rate": 7.4,
+              "top_formats": [
+                "Series: 27k impressions, 2324 engagements",
+                "Video: 17k impressions, 1280 engagements",
+                "Carousel: 20k impressions, 2020 engagements"
+              ]
+            },
+            "linkedin": {
+              "recent_avg_impressions": 12000,
+              "recent_engagement_rate": 9,
+              "top_formats": [
+                "Carousel: 22k impressions, 1588 engagements",
+                "Series: 13k impressions, 917 engagements",
+                "Poll: 21k impressions, 2149 engagements"
+              ]
+            }
+          },
+          "product_context": "Launch unpaid AI summer program for unemployed students to educate them with AI, n8n, Zapier, LangChain, LangGraph and hire",
+          "telegram_id": "6681422834"
+        }
+      }
+    ],
+    "Post generation": [
+      {
+        "json": {
+          "output": "Unemployed or a recent STEM grad (19-26)? Turn unemployment into your first AI offer! 🚀 Mindtech Studio's Free Summer AI Upskilling Program is your 8-week, tuition-free path to a tech career. Master n8n, Zapier, LangChain & LangGraph with direct mentorship, real projects, and a direct-to-hire pathway. Build skills, land the job. Apply now – limited seats! ✨ Link in bio."
+        }
+      },
+      {
+        "json": {
+          "output": "Turn unemployment into your first AI offer – in 8 weeks, tuition-free.\n\nNo degree? No network? Learn, build, and start your career for free with the Mindtech Studio Free Summer AI Upskilling Program. Master real employer tools like n8n, Zapier, LangChain, and LangGraph. Get direct mentorship, work on real-world projects, and enter a direct-to-hire pipeline designed for unemployed or recently graduated STEM students aged 19-26.\n\nThis 8-week, project-based program offers 100% free admission, focusing on practical AI and automation skills that employers demand. Transform your future and land the job you want.\n\nApply now – limited seats!\n\n#MindtechStudio #AIUpskilling #FreeProgram #STEMStudents #CareerPathway #NoCodeAI #JobOpportunity"
+        }
+      },
+      {
+        "json": {
+          "output": "Unemployed and ready to launch your AI career? 🚀 Turn your ambition into your first AI offer in just 8 weeks, tuition-free, with Mindtech Studio's Free Summer AI Upskilling Program!\n\nMaster in-demand tools like n8n, Zapier, LangChain, and LangGraph through hands-on projects and direct mentorship. Designed for unemployed or recently graduated STEM students aged 19-26, this program provides a direct-to-hire pathway to top tech roles. Build a credible portfolio, gain real-world experience, and secure your future in AI.\n\nDon't let financial barriers hold you back. Learn, build, and start your career for free.\n\nApply now – limited seats! Link in bio.\n#AITraining #FreeUpskilling #STEMCareers #MindtechStudio #JobReady #AICareer #TechSkills #LangChain #n8n #Zapier #LangGraph #UnemployedGrads #CareerLaunch"
+        }
+      },
+      {
+        "json": {
+          "output": "Struggling to land your first tech job after graduation? Feeling the sting of unemployment, despite your STEM background? Mindtech Studio is here to transform your career trajectory with our Free Summer AI Upskilling Program!\n\nIn just 8 weeks, you'll master the most in-demand AI and automation tools: n8n, Zapier, LangChain, and LangGraph. This isn't just theory – it's a hands-on, project-based journey with direct mentorship from industry engineers. Build real-world projects that employers are actively seeking, creating a portfolio that gets you noticed.\n\nDesigned specifically for unemployed or recently graduated STEM students (19-26), this program offers 100% tuition-free admission. We're committed to providing a direct-to-hire pathway, connecting you with real job opportunities upon successful completion.\n\nStop waiting. Start building your AI career now.\n\nApply now – limited seats! Don't miss this chance to turn your potential into a powerful career.\n\n#AISkilling #FreeProgram #MindtechStudio #CareerOpportunity #TechJobs #STEMGrads #AIAutomation #JobSeekers #Upskilling"
+        }
+      },
+      {
+        "json": {
+          "output": "Ready to launch your AI career? 🚀 Mindtech Studio presents the FREE Summer AI Upskilling Program!\n\nIn just 8 weeks, transform your potential into a powerful portfolio. Master in-demand tools like n8n, Zapier, LangChain, and LangGraph with hands-on projects and direct mentorship.\n\nThis program is designed for unemployed or recently graduated STEM students (19-26) seeking their first tech role. No tuition fees, just real skills, real projects, and a direct-to-hire pathway.\n\nTurn unemployment into your first AI offer. Your journey from student to AI specialist starts here.\n\nApply now – limited seats! Link in bio.\n#MindtechStudio #AITraining #Upskilling #FreeProgram #CareerInAI #STEMStudents #TechJobs #LangChain #Zapier #n8n #LangGraph"
+        }
+      },
+      {
+        "json": {
+          "output": "Turn unemployment into your first AI offer – in just 8 weeks, tuition-free.\n\nThe tech industry is booming with demand for AI and automation skills, but often, the entry barriers for recent STEM graduates or the unemployed can feel insurmountable. Mindtech Studio is bridging this gap with our 8-week, hands-on Free Summer AI Upskilling Program. You'll master essential tools like n8n, Zapier, LangChain, and LangGraph, gaining practical experience on real-world projects. This program isn't just about learning; it's about building a direct-to-hire pathway.\n\nGain direct mentorship from industry engineers and create a portfolio that truly stands out. This is your chance to acquire in-demand AI skills, prove your capabilities, and accelerate your journey into a rewarding tech career – all at zero cost.\n\nLimited seats are available to ensure personalized mentorship. Are you ready to transform your career prospects? Apply now and secure your spot in this life-changing program. What's one AI tool you're excited to master?\n\n#MindtechStudio #AITraining #FreeUpskilling #STEMCareers #JobSeekers #TechJobs #AIAutomation #CareerDevelopment #LangChain #n8n #Zapier #LangGraph"
+        }
+      },
+      {
+        "json": {
+          "output": "Unemployed STEM grad struggling to land your first tech job? 🚀\n\nThe gap between academic knowledge and industry-ready skills is a major hurdle. Many programs promise the world but few deliver a direct path to employment without a hefty tuition fee. Mindtech Studio's Free Summer AI Upskilling Program is designed to bridge that gap.\n\nIn just 8 weeks, you'll master essential AI and automation tools like n8n, Zapier, LangChain, and LangGraph through hands-on, real-world projects. Gain direct mentorship from industry engineers and build a credible portfolio that truly stands out to employers.\n\nThis isn't just theory; it's a project-driven journey crafted for unemployed or recently graduated STEM students (19-26) to transition from job-seeker to AI specialist. It's 100% tuition-free and comes with a direct-to-hire pathway.\n\nReady to turn your potential into a career-launching opportunity? Don't miss out on this chance to gain vital skills and professional connections.\n\nApply now – limited seats are available!\n[Link to Application Page]\n\n#MindtechStudio #FreeAITraining #STEMGrads #CareerPathway #AIOpportunity #TechUpskilling #ProjectBasedLearning #DirectToHire #MindtechSummerAI"
+        }
+      },
+      {
+        "json": {
+          "output": "**Unemployed STEM Grad? Turn Your Potential into an AI Career!**\n\n🚀 Ready for your first tech job? Mindtech Studio's Free Summer AI Upskilling Program is your direct pathway to a high-demand AI role. In just 8 weeks, master industry-leading tools like n8n, Zapier, LangChain, and LangGraph with hands-on projects and direct mentorship.\n\nForget tuition fees and endless job searching. This program is 100% free for unemployed or recently graduated STEM students (19-26) and designed to give you the real-world experience and network you need. Build a portfolio that gets you hired!\n\n✅ 8 Weeks, Tuition-Free\n✅ Real-World AI Projects\n✅ Direct Mentorship\n✅ Hiring Pathway\n\nStop waiting. Start building your future.\n\n👉 **Apply now – Limited Seats Available!** Link in bio.\n\n#MindtechStudio #AITraining #FreeUpskilling #STEMJobs #CareerPathway #NoCodeAI #LangChain #Zapier #n8n #LangGraph #TechJobs #GraduateProgram"
+        }
+      },
+      {
+        "json": {
+          "output": "Ready to launch your career in AI? Mindtech Studio presents the Free Summer AI Upskilling Program!\n\nTransform your future in just 8 weeks with our tuition-free, hands-on program. Master in-demand tools like n8n, Zapier, LangChain, and LangGraph, directly applicable to real-world projects. Designed specifically for unemployed or recently graduated STEM students aged 19-26, this program offers direct mentorship and a clear hiring pathway.\n\nGain practical experience, build a powerful portfolio, and overcome the barriers to your first tech job. This is your chance to turn unemployment into your first AI offer.\n\nApply now – limited seats!"
+        }
+      },
+      {
+        "json": {
+          "output": "Turn unemployment into your first AI offer – in 8 weeks, tuition-free! 🚀\n\nMindtech Studio presents the Free Summer AI Upskilling Program: an 8-week, project-based journey designed for unemployed or recently graduated STEM students (19-26) ready to master in-demand AI & automation tools like n8n, Zapier, LangChain, and LangGraph.\n\nGain real-world experience, direct mentorship from industry engineers, and build a portfolio that opens doors. This isn't just a program; it's your direct pathway to a tech career, completely tuition-free.\n\nReady to build, learn, and secure your future?\nApply now – limited seats!\n#AITraining #FreeProgram #TechCareer #STEMStudents #MindtechStudio #Upskilling #JobReadiness #AI #Automation"
+        }
+      },
+      {
+        "json": {
+          "output": "I am sorry, I cannot retrieve the brand context and social media guidelines from Supabase Vector Storage because the tool's response was empty. Therefore, I cannot generate the content."
+        }
+      },
+      {
+        "json": {
+          "output": "Is our 8-week Summer AI Upskilling Program truly 100% free? Absolutely! 🚀\n\nAt Mindtech Studio, we believe in empowering the next generation of AI talent without financial barriers. This isn't just a free course; it's a tuition-free, hands-on journey designed for unemployed or recently graduated STEM students aged 19-26.\n\nYou'll master essential AI workflow tools like n8n, Zapier, LangChain, and LangGraph, work on real projects, and receive direct mentorship from industry experts. Our goal? To provide a direct-to-hire pathway, connecting you with job opportunities after successful completion.\n\nNo hidden fees, no catches. Just pure skill-building and career acceleration.\n\nReady to transform your future? Seats are limited! Apply now and join our community of innovators. Link in bio!\n\n#MindtechStudio #FreeAITraining #AIUpskilling #TechCareer #STEMStudents #NoCodeAI #LangChain #Zapier #n8n #HiringPathway"
+        }
+      },
+      {
+        "json": {
+          "output": "Unlock your AI career: Mastering LangChain is your secret weapon! 🚀\n\nFeeling stuck in your job search? LangChain empowers you to build powerful, context-aware AI applications, from advanced chatbots to intelligent data analysis. Knowing this essential tool sets you apart in today's competitive tech landscape.\n\nReady to master LangChain, n8n, and Zapier? Our **Free Summer AI Upskilling Program** is your 8-week, tuition-free journey! Get hands-on experience, direct mentorship, and a clear hiring pathway designed for unemployed or recently graduated STEM students (19-26). Build real projects, gain industry experience, and transform your career.\n\nDon't miss out on this life-changing opportunity. Limited seats available! Apply now via the link in bio to secure your spot.\n\n#MindtechStudio #AITraining #LangChainSkills #FreeUpskilling #STEMCareers #AIJobs #TechOpportunity #HiringPathway #BuildWithAI #CareerGrowth"
+        }
+      },
+      {
+        "json": {
+          "output": "From a recent STEM grad searching for their first break to an AI professional in just 8 weeks! ✨\n\nMeet [Graduate's Name], who transformed their career trajectory with the **Mindtech Studio Free Summer AI Upskilling Program**. Like many talented STEM graduates, [he/she/they] faced the common challenge of landing a first tech role without direct industry experience.\n\nOur 8-week, tuition-free program offered the solution:\n✅ **Hands-on Projects:** Mastering n8n, Zapier, LangChain, and LangGraph.\n✅ **Expert Mentorship:** Guidance from industry professionals.\n✅ **Direct-to-Hire Pathway:** Opening doors to real job opportunities.\n\n[Graduate's Name] leveraged this opportunity to build a robust portfolio and gain the practical skills employers are actively seeking. Today, [he/she/they] is confidently embarking on a promising career in AI/Automation.\n\nThis isn't just learning; it's a launchpad for your career. If you're an unemployed STEM student (aged 19-26) ready to turn potential into performance, this program is for you.\n\n🔗 Ready to write your own success story? Apply now – limited seats! Visit [Your Application Link Here] to learn more and apply for the Mindtech Studio Free Summer AI Upskilling Program.\n\n#MindtechStudio #AITraining #FreeUpskilling #STEMGrads #CareerPathways #AICareer #NoCodeAI #Automation #TechJobs #GraduateSuccess"
+        }
+      },
+      {
+        "json": {
+          "output": "Unlock your AI career path with Mindtech Studio! 🚀\n\nOur 8-week, tuition-free AI Upskilling Program is designed to turn your unemployment into a high-demand tech role. Learn real-world tools like n8n, Zapier, LangChain, and LangGraph with direct mentorship and project-based learning.\n\nHere's how you'll transform your future:\n\n1️⃣ **Apply Now:** Secure your spot in our exclusive program for unemployed or recently graduated STEM students (19-26). Limited seats available!\n2️⃣ **Learn & Build:** Dive into hands-on projects, mastering the AI automation tools employers are looking for.\n3️⃣ **Get Mentored:** Receive direct guidance from industry engineers, building a portfolio that stands out.\n4️⃣ **Receive Certificate & Hire:** Earn a recognized certificate and gain access to our direct-to-hire pipeline, connecting you with top companies.\n\n**Why Mindtech Studio?**\n*   **0% Cost:** 100% tuition-free program.\n*   **100% Skills:** Focus on practical, job-ready AI and workflow automation.\n*   **8 Weeks:** Fast-track your career in just two months.\n*   **Real Projects:** Build a robust portfolio that demonstrates your expertise.\n\nReady to make your mark in AI?\n\n👉 **Apply now: [Link to Application]**\n\n#AIUpskilling #CareerPathway #FreeEducation #TechJobs #MindtechStudio #STEMStudents"
+        }
+      },
+      {
+        "json": {
+          "output": "**Image Text:**\n8 weeks, zero cost, one new career.\n\n**Caption:**\n\"From struggling to find my first tech job to landing an AI role, Mindtech Studio's Free Summer AI Upskilling Program changed everything! In just 8 weeks, I mastered real-world tools like n8n, Zapier, LangChain, and LangGraph through hands-on projects and direct mentorship. This program isn't just about learning; it's a direct pathway to employment for unemployed STEM students. If you're ready to transform your career with no tuition costs, apply now! Seats are limited. #MindtechStudio #FreeAISkills #AIUpskilling #TechJobs #CareerChange #UnemployedToHired #STEMStudents"
+        }
+      },
+      {
+        "json": {
+          "output": "From Zero to AI Hero: Your Free Career Starts Today!\nUnlock your future! 🚀 8 weeks, zero cost. Get hired in AI with Mindtech Studio. #FreeAI #CareerChange"
+        }
+      },
+      {
+        "json": {
+          "output": "Don't miss out! Apply by July 19 for our FREE, unpaid AI program for unemployed students. Link in bio!"
+        }
+      },
+      {
+        "json": {
+          "output": "Master AI tools & build your career! Join our free summer program. Real skills, real jobs. Apply now, link in bio! #AISummer #AITools #FreeProgram #CareerSkills"
+        }
+      },
+      {
+        "json": {
+          "output": "\"I went from unemployment to building real AI tools in 8 weeks, tuition-free!\"\n— A. Singh, AI Upskilling Program Alum\n\nTransformed my career with Mindtech Studio's FREE AI program! Real tools, real projects. Apply now! #AIUpskilling"
+        }
+      },
+      {
+        "json": {
+          "output": "Unlock AI's true power. Learn LangChain & more in our FREE 8-week program! Apply now! #AI #Upskill #MindtechStudio"
+        }
+      },
+      {
+        "json": {
+          "output": "Transform your job search with real AI skills – FREE! 🚀\n\nMindtech Studio is launching an 8-week, tuition-free AI Upskilling Program designed for unemployed or recently graduated STEM students (19-26). Master cutting-edge tools like LangChain, n8n, Zapier, and LangGraph with direct mentorship and real-world projects. Build a portfolio that gets you noticed and unlock a direct-to-hire pathway to your first tech role.\n\nApplications are officially OPEN – tap the link in bio to secure your spot! Don't miss this chance to turn unemployment into an offer.\n\n#MindtechStudio #AIUpskilling #FreeProgram #TechJobs #STEMCareers #CareerLaunch #ArtificialIntelligence #NoCodeAI #UpskillForFree\n\n*Please note: This is an unpaid program focused on skill development and providing a hiring pathway; job placement is not guaranteed.*"
+        }
+      },
+      {
+        "json": {
+          "output": "We get this one a lot: zero fees, real value. \\\\\n\\\\\nIs the Mindtech Studio AI Upskilling Program really 100% FREE? Yes, absolutely! \\\\\n\\\\\nWe believe in investing in talent, which is why our 8-week program is completely tuition-free for unemployed or recently graduated STEM students (ages 19-26). There are no hidden costs, just pure value designed to launch your AI career. \\\\\n\\\\\nHere’s what you get for free: \\\\\n✨ **Master In-Demand Tools:** Hands-on training with n8n, Zapier, LangChain, and LangGraph. \\\\\n🎓 **Official Certificate:** Validate your new AI expertise upon completion. \\\\\n🚀 **Direct Mentorship & Hiring Pathway:** Connect with industry experts and get a clear route to your first tech job. \\\\\n\\\\\nDon't let financial barriers hold you back from a high-growth career. Join a program that’s built for your success, backed by real-world projects and a clear path to employment. \\\\\n\\\\\nReady to turn unemployment into your first AI offer? \\\\\n\\\\\nApply Now – Link in Bio! Limited seats available! \\\\\n\\\\\n#MindtechStudio #FreeAIProgram #AIUpskilling #NoCodeAI #TechCareers #STEMStudents #JobReady #FutureInAI #CareerLaunch #Mindhub"
+        }
+      },
+      {
+        "json": {
+          "output": "⚡️48 HRS LEFT! Don't miss your FREE AI career. Apply now! Link in bio. #AISummer #LastChance"
+        }
+      },
+      {
+        "json": {
+          "output": "Tired of job hunting and hitting roadblocks? 🚀 Mindtech Studio's Free Summer AI Upskilling Program is your direct route to a high-demand tech career in just 8 weeks!\n\nDesigned for unemployed or recently graduated STEM students (19-26), this tuition-free program empowers you with hands-on expertise in n8n, Zapier, LangChain, and LangGraph – the tools employers demand.\n\nGain invaluable experience with real-world projects, receive direct mentorship from industry engineers, and unlock a genuine hiring pathway. This program focuses 100% on skills, 0% on tuition, offering you a risk-free opportunity to build your portfolio and professional network.\n\n*Please note: This is an unpaid program focused on upskilling and career development, providing a direct route to potential employment.*\n\nDon't let this opportunity pass by. Seats are limited—apply now and transform your unemployment into your first AI offer!\n[Link to Application Page] #MindtechStudio #AIUpskilling #FreeProgram #STEMStudents #CareerDevelopment #TechJobs #AI #Automation #HiringPathway"
+        }
+      },
+      {
+        "json": {
+          "output": "Proof that AI skills can truly change your story. ✨\n\nBefore joining our Free Summer AI Upskilling Program, one of our incredible participants shared: \"Before MindTech, I was unemployed. Now I’m building real AI projects and interviewing for roles I never imagined.\" This powerful journey is a testament to what's possible when you commit to mastering cutting-edge tools and embrace direct mentorship.\n\nOur 8-week, tuition-free program empowers unemployed STEM students aged 19-26 with hands-on experience in n8n, Zapier, LangChain, and LangGraph. We bridge the gap between unemployment and a thriving AI career by focusing on practical skills and real-world projects.\n\nReady for your breakthrough? Apply today via the link in our bio and start building your future. Limited seats available!\n\n(Note: This is an unpaid program offering a direct-to-hire pathway; job placement is not guaranteed. Please refer to program terms for full details.)\n\n#MindtechStudio #AITraining #FreeUpskilling #CareerLaunchpad #AIJobs #STEMStudents #UnemployedToEmployed #TechSkills #LangChain #Zapier #n8n"
+        }
+      },
+      {
+        "json": {
+          "output": "⏰ Doors closing soon! Don’t lose your spot in the #1 free AI upskilling program.\n\nThis is your *final call* to join our 8-week, tuition-free AI Upskilling Program at Mindtech Studio! Secure your place to master in-demand tools like n8n, Zapier, LangChain, and LangGraph through hands-on projects. Gain direct mentorship from industry experts, become part of a supportive community, and earn a completion certificate to boost your resume!\n\nDesigned specifically for unemployed or recently graduated STEM students aged 19-26, this program offers a clear, risk-free path to a tech career. It's 100% free and project-based, providing a direct-to-hire pathway without the financial burden.\n\nThe next cohort won’t open until 2026! Don't let this opportunity pass—transform your career now before time runs out!\n\nApply now via the link in our bio! Tag a friend who needs this life-changing opportunity.\n\n#MindtechStudio #FreeAITraining #AIUpskilling #TechCareer #STEMStudents #JobOpportunity #NoCodeAI #LangChain #Zapier #CareerBoost #LastChance"
+        }
+      },
+      {
+        "json": {
+          "output": "**Image Text:**\nMy AI Journey Started Here. Yours Next?\n\n**Post Text:**\nEver felt like a tech career was out of reach? \"I never thought AI was for me—until I joined MindTech Studio. Now I’m building real-world projects and connecting with mentors.\" This powerful testimonial echoes the experience of many students in our Free Summer AI Upskilling Program.\n\nAt MindTech Studio, we believe in empowering the next generation of tech talent. Our 8-week, tuition-free program focuses on hands-on learning with industry-leading tools like n8n, Zapier, LangChain, and LangGraph. You'll gain practical skills, build a portfolio of real-world projects, and connect with a supportive community of peers and expert mentors.\n\nIt's more than just learning; it's about transforming your potential into a tangible career path. We're committed to providing a direct-to-hire pipeline for unemployed or recently graduated STEM students, giving you the experience and connections needed to land your first AI role.\n\nReady to write your own success story? Apply now for our FREE hands-on AI training and take the first step towards a rewarding career in AI. MindTech Studio provides a hiring pathway, not a job guarantee. This is a tuition-free program.\n\n#AISummerProgram #StudentSuccess #AICareers #MindTechStudio #UpskillNow\n\n**Alt Text:**\nStudent shares AI learning experience."
+        }
+      },
+      {
+        "json": {
+          "output": "Unemployed or recently graduated in STEM? Your roadmap to an AI career starts here! 🚀\n\nMindtech Studio’s FREE 8-week AI Upskilling Program is designed to transform your future. See how hands-on projects, direct mentorship, and a clear hiring pathway can lead you to your first AI role.\n\nYou’ll master cutting-edge tools like n8n, Zapier, LangChain, and LangGraph, building a portfolio that truly stands out. Don't miss this opportunity to gain real-world skills at zero cost!\n\nSpots are filling fast – turn unemployment into opportunity. Apply today and see your journey unfold!\n\n_Please note: This is an unpaid upskilling program with a direct-to-hire pathway upon successful completion._\n\n#AISummerProgram #RoadToAI #SkillsJourney #ApplyNow #MindTechStudio\n\nAlt text: Infographic of AI Summer Program timeline."
+        }
+      },
+      {
+        "json": {
+          "output": "What's your dream AI project? Tell us below! 👇 #MindtechStudio #AIPrompt"
+        }
+      },
+      {
+        "json": {
+          "output": "From Unemployed STEM Grad to AI Automation Specialist! Meet [Graduate's Name], who transformed their career in just 8 weeks with the Mindtech Studio Free Summer AI Upskilling Program.\n\nStruggling with the first job entry? Feeling the impact of a rapidly changing tech landscape? Our tuition-free, hands-on program offers direct mentorship and real-world projects with tools like n8n, Zapier, LangChain, and LangGraph. This isn't just theory; it's a direct-to-hire pathway designed for ambitious STEM students aged 19-26.\n\n[Graduate's Name]'s journey is a testament to the power of practical skills and dedicated support. They gained invaluable experience, built a portfolio, and secured their first AI role. Your success story could be next!\n\nReady to master in-demand AI automation skills and unlock new career opportunities?\n\nApply now – limited seats available for our next cohort!\n\n#MindtechStudio #AITraining #CareerTransformation #Upskilling #FreeProgram #STEMStudents #JobOpportunity #Automation #LinkedInForJobs"
+        }
+      },
+      {
+        "json": {
+          "output": "Think\nThe user wants me to generate an Instagram Image + Text Post.\nI have the following information:\n- **Brand:** Mindtech Studio\n- **Program:** Free Summer AI Upskilling Program\n- **Unique Value:** 8-week, tuition-free, hands-on program using n8n, Zapier, LangChain, LangGraph. Direct mentorship, real projects, and a direct-to-hire pipeline designed for unemployed or recently graduated STEM students aged 19-26.\n- **Offer:** 100% free admission for unemployed students with a STEM background, project-based curriculum, direct mentoring, hiring pathway.\n- **Duration:** 8 weeks.\n- **Visual Identity:** Dark/contrasty energy, modern, professional, progressive. Colors: #000000, #FFFFFF, #1F1F1F, #2B2B2B, #333333, #444444. Fonts: Quicksand (rounded, airy, medium/500), Poppins (rounded). Shapes: floating spheres, semi-transparent circles, wave lines.\n- **Target Audience:** Unemployed/recently graduated university students aged 19-26 (tech/IT/engineering), STEM students struggling with first job entry, Underrepresented groups in tech.\n- **Pain points:** High barriers to entry for first tech jobs, Lack of industry-relevant project experience, Financial inability to access paid programs, Low access to professional networks/mentorship.\n- **Motivations:** Desire for a clear, risk-free path to a tech career, Interest in mastering practical AI/automation tools, Need for credible portfolio projects and real application experience.\n- **Core Objectives:** Awareness (100k+ reach), Engagement (5%+ per post), Acquisition (3% CVR, CPA under $30).\n- **Strategic Messaging Pillars:** Direct-to-hire pathway, No tuition/no fluff, Master real employer tools, Mentorship/real-world projects.\n- **Strategic Messaging Hooks:** \"Turn unemployment into your first AI offer – in 8 weeks, tuition-free.\", \"8 weeks, zero cost, one new career: AI tools for the job you want.\", \"No degree? No network? Learn, build, and start your career for free.\"\n- **Visuals for Strategic Messaging:** Dark/contrasty energy (brand black, white, deep neutrals), Team/project-based scenes, UI overlays, mentor/student collaborations, Progress bars, application countdowns, before/after portfolios.\n- **CTAs:** Apply now – limited seats, Book your info session, Download curriculum guide, Watch a demo project.\n- **Compliance:** Strictly avoid 'guaranteed job' claims; communicate as 'hiring pathway'. All hiring claims must be substantiated.\n- **Instagram Guidelines:**\n    - Posting frequency: 3-5 posts/week, 2-4 stories/week, 1-2 videos/week (Reels).\n    - Visuals: Cohesive dark palette, high contrast, use brand fonts, templates for carousels. Avoid pixelated, stretched, or watermarked visuals. Maintain a cohesive grid aesthetic.\n    - Copy: Strong hook in first line; short paragraphs; CTA (save, comment, share); emojis for highlights (sparingly, not to clutter).\n    - Caption Formula (General): [Hook/Question/Statistic] [Brief context or story – 2–3 sentences] [Value: tip, insight, benefit – bullets work well] [CTA: save, share, comment, link in bio] Example hashtags: #YourBrand #IndustryTag #TrendingTag\n- **Specific Production Brief:** Instagram Image + Text Post: AI Career Motivation Testimonial.\n    - **Description:** Instagram post featuring a student/graduate testimonial quote overlayed on a branded background (dark navy, vibrant purple gradients, spheres, wave-line patterns), with a concise, inspirational caption.\n    - **Technical Specs:**\n        - Logo: Include MindTech Studio logo.\n        - Fonts: Exo 2 (headings), Quicksand, Poppins.\n        - Disclosure: Must state 'Unpaid | No job guarantee' in caption or image microcopy as appropriate.\n        - Core colors: #000000 (dark navy), #1C1645, vibrant purple gradients, #FFFFFF.\n        - Visual motifs: Animated spheres, wave lines, interconnected dots symbol.\n        - File format: JPG or PNG.\n        - Caption limit: Max 150 words (recommend 50–120 for best engagement).\n        - Hashtag count: 5–10 relevant and branded hashtags.\n        - Image dimensions: 1080x1080 px (minimum), 1:1 aspect ratio.\n        - Text on image limit: Max 20% of image area.\n    - **Key Message Focus:** Showcase real student journeys and success stories to motivate applications while emphasizing practical, hands-on AI training. Close with clear CTA: Apply link in bio.\n\n**Plan for generating the content:**\n1.  **Testimonial Quote (Image Overlay):** Create a compelling, concise testimonial quote that fits the \"unemployed student to AI career\" narrative, using a strong hook. Keep it within the 20% text on image limit.\n2.  **Caption:**\n    *   **Hook:** Start with a strong, engaging hook from the strategic messaging.\n    *   **Context/Story:** Expand on the testimonial, linking it to the program's benefits (free, hands-on, real tools, mentorship, hiring pathway). Emphasize the transformation.\n    *   **Value:** Highlight the practical skills and career readiness.\n    *   **CTA:** Clear call to action to \"Apply now\" and direct to the link in bio.\n    *   **Disclosure:** Include \"Unpaid | No job guarantee\" clearly.\n    *   **Length:** Keep it between 50-120 words.\n    *   **Emojis:** Use sparingly for emphasis.\n3.  **Hashtags:** Select 5-10 relevant and branded hashtags.\n\n**Drafting Testimonial Quote:**\n\"Mindtech Studio helped me go from unemployed to an AI specialist in just 8 weeks, with real projects and mentorship!\" - [Student Name]\n\n**Drafting Caption:**\n*Hook:* \"Lost your way in the job market? What if 8 weeks could change everything?\"\n*Context/Story:* \"[Student Name]'s journey is just one example of how our Free Summer AI Upskilling Program transforms careers. From mastering n8n, Zapier, LangChain, and LangGraph to building portfolio-ready projects, we equip you with the skills employers demand. Our direct mentorship and hiring pathway are designed to get you noticed.\"\n*Value:* \"Gain practical, hands-on AI experience, build a powerful portfolio, and step into a tech career you've always wanted – all tuition-free.\"\n*CTA:* \"Ready to write your own success story? Apply now via the link in bio!\"\n*Disclosure:* \"Unpaid | No job guarantee\"\n\n**Combine and refine.**\nCheck word count, hashtag count, and ensure all guidelines are met.\n- Caption limit: 50-120 words.\n- Hashtags: 5-10.\n- Disclosure included.\n- Brand tone and key message.\n- Target audience addressed.\n\nLet's refine the testimonial and caption based on the character limits and specific content structure requirements.\n\n**Testimonial Quote (for Image Overlay):**\n\"8 weeks. Zero cost. My first AI job offer. Mindtech Studio made it real.\"\n*(This is concise and impactful, fits text on image limit, uses a strategic hook)*\n\n**Instagram Caption:**\n\n**Hook:** Lost your way in the job market? What if 8 weeks could change everything?\n\n**Context/Story:** Meet [Student Name], who transformed their career with our Free Summer AI Upskilling Program. From mastering real-world tools like n8n, Zapier, LangChain, and LangGraph to building incredible portfolio projects, we provide the ultimate launchpad. Our direct mentorship and hiring pathway are designed to get you noticed by top employers.\n\n**Value:** Gain practical, hands-on AI expertise, create a powerful portfolio, and step confidently into a tech career—all tuition-free.\n\n**CTA:** Ready to write your own success story? Apply now via the link in bio! Limited seats available!\n\n**Disclosure:** Unpaid | No job guarantee\n\n**Hashtags:**\n#MindtechStudio #AITraining #CareerChange #FreeUpskilling #STEMStudents #JobReadyAI #TechSkills #LangChain #n8n #Zapier\n\nWord count for caption: ~90 words. This is within the 50-120 word recommendation.\nHashtag count: 10. This is within the 5-10 hashtag recommendation.\nDisclosure is present.\nBrand tone (professional, progressive, inspiring) is maintained.\nKey message (hands-on, free, direct-to-hire) is clear.\nTarget audience pain points and motivations are addressed.\nVisuals implied (dark background, gradients, spheres, testimonial quote).\nLost your way in the job market? What if 8 weeks could change everything?\n\nMeet [Student Name], who transformed their career with our Free Summer AI Upskilling Program. From mastering real-world tools like n8n, Zapier, LangChain, and LangGraph to building incredible portfolio projects, we provide the ultimate launchpad. Our direct mentorship and hiring pathway are designed to get you noticed by top employers.\n\nGain practical, hands-on AI expertise, create a powerful portfolio, and step confidently into a tech career—all tuition-free.\n\nReady to write your own success story? Apply now via the link in bio! Limited seats available!\n\nUnpaid | No job guarantee\n\n#MindtechStudio #AITraining #CareerChange #FreeUpskilling #STEMStudents #JobReadyAI #TechSkills #LangChain #n8n #Zapier"
+        }
+      },
+      {
+        "json": {
+          "output": "**Image Description:**\n\nA visually striking square image (1080x1080px, JPG or PNG) featuring a dark navy (#000000, #1C1645) and vibrant purple gradient background. Incorporate subtle wave lines and animated spheres as visual motifs. The **MindTech Studio logo** should be prominently displayed in white.\n\nIn bold, clean **Exo 2** font, with supporting text in **Quicksand** or **Poppins**, the following text should be clearly visible, occupying no more than 20% of the image area:\n\n---\n**MINDTECH STUDIO**\n**Free AI Upskilling Program**\n**Applications Close September 15th!**\n**APPLY NOW!**\n---\n\nThe overall vibe should be dark/contrasty energy, modern, professional, and progressive.\n\n**Instagram Caption:**\n\n⏳ Last chance! Transform your career with the MindTech Studio Free AI Upskilling Program.\n\nThis 8-week, tuition-free program empowers unemployed or recently graduated STEM students (19-26) with cutting-edge AI skills in n8n, Zapier, LangChain, and LangGraph. Gain direct mentorship, build real projects, and secure a direct-to-hire pathway.\n\nYour future in AI starts here, at zero cost. Applications close **September 15th!** Don't miss out on this incredible opportunity.\n\nApply now via the #LinkInBio!\n\n#MindTechStudio #FreeAIProgram #STEMCareer #Upskilling #NoCodeAI #LangChain #JobOpportunity #TechJobs #FutureofWork #AITraining"
+        }
+      },
+      {
+        "json": {
+          "output": "Unsure how to kickstart your AI career after graduation or unemployment? Our Free Summer AI Upskilling Program infographic lays out your clear path to success! In just 8 weeks, you'll master real-world AI tools like n8n, Zapier, LangChain, and LangGraph through hands-on projects and direct mentorship. From foundational skills (starting Oct 14th) to advanced project sprints and a crucial hiring pathway session (concluding Dec 13th), every step is designed to equip you for your first tech role – all tuition-free. Don't miss out on this life-changing opportunity. Limited spots available – apply now! [Application Link Here] #AITraining #FreeUpskilling #STEMStudents #CareerPath #MindtechStudio #AIJobs #NoCodeAI"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "text+image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "Post generation",
+            "type": "ai_tool",
+            "index": 0
+          },
+          {
+            "node": "Image Prompt Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reranker Cohere": {
+      "ai_reranker": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_reranker",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "normalise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalise": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Post generation",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Image Prompt Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post generation": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Prompt Generator": {
+      "main": [
+        [
+          {
+            "node": "Generate an image2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image2": {
+      "main": [
+        [
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message4": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        []
+      ]
+    },
+    "Send a photo message": {
+      "main": [
+        []
+      ]
+    },
+    "text+image": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "text": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit2": {
+      "main": [
+        [
+          {
+            "node": "Image Prompt Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Post generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "25cd0c9d-6378-4b6e-bbff-210999a85801",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "fdc0a8b174ebabc4a76fd036ccd5791954c5e983e08214a09ca63dccb4a73374"
+  },
+  "id": "vVmAM8oo5vOdXCUG",
+  "tags": []
+}
